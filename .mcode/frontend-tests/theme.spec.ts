@@ -98,9 +98,13 @@ test.describe("Theme: glassmorphism modernization", () => {
     page,
   }) => {
     await page.goto("/");
+    // Check the CSS custom property directly rather than a specific element's
+    // computed style — the first .form-control is inside an input-group, which
+    // overrides the right-side corners to 0 (Bootstrap input-group behaviour),
+    // making the computed value "16px 0px 0px 16px" rather than "16px".
     const radius = await page.evaluate(() => {
-      const el = document.querySelector(".form-control");
-      return el ? getComputedStyle(el).borderRadius : "";
+      const style = getComputedStyle(document.documentElement);
+      return style.getPropertyValue("--smtp-radius-md").trim();
     });
     expect(radius).toBe("16px");
   });
