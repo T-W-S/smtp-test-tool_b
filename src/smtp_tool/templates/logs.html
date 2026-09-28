@@ -214,7 +214,10 @@ document.addEventListener('DOMContentLoaded', function() {
             logRecipientsEl.innerHTML = '';
             if (log.recipients && log.recipients.length > 0) {
                 log.recipients.forEach(function(recipient) {
-                    logRecipientsEl.insertAdjacentHTML('beforeend', '<li class="list-group-item">' + recipient + '</li>');
+                    var li = document.createElement('li');
+                    li.className = 'list-group-item';
+                    li.textContent = recipient;
+                    logRecipientsEl.appendChild(li);
                 });
             } else {
                 logRecipientsEl.insertAdjacentHTML('beforeend', '<li class="list-group-item text-muted">None</li>');
@@ -225,7 +228,10 @@ document.addEventListener('DOMContentLoaded', function() {
             logCcEl.innerHTML = '';
             if (log.cc && log.cc.length > 0) {
                 log.cc.forEach(function(cc) {
-                    logCcEl.insertAdjacentHTML('beforeend', '<li class="list-group-item">' + cc + '</li>');
+                    var li = document.createElement('li');
+                    li.className = 'list-group-item';
+                    li.textContent = cc;
+                    logCcEl.appendChild(li);
                 });
                 document.getElementById('logCcContainer').style.display = '';
             } else {
@@ -238,7 +244,10 @@ document.addEventListener('DOMContentLoaded', function() {
             logBccEl.innerHTML = '';
             if (log.bcc && log.bcc.length > 0) {
                 log.bcc.forEach(function(bcc) {
-                    logBccEl.insertAdjacentHTML('beforeend', '<li class="list-group-item">' + bcc + '</li>');
+                    var li = document.createElement('li');
+                    li.className = 'list-group-item';
+                    li.textContent = bcc;
+                    logBccEl.appendChild(li);
                 });
                 document.getElementById('logBccContainer').style.display = '';
             } else {
@@ -251,8 +260,13 @@ document.addEventListener('DOMContentLoaded', function() {
             logAttachmentsEl.innerHTML = '';
             if (log.attachments && log.attachments.length > 0) {
                 log.attachments.forEach(function(attachment) {
-                    logAttachmentsEl.insertAdjacentHTML('beforeend',
-                        '<li class="list-group-item"><i class="fas fa-paperclip me-2"></i>' + attachment + '</li>');
+                    var li = document.createElement('li');
+                    li.className = 'list-group-item';
+                    var icon = document.createElement('i');
+                    icon.className = 'fas fa-paperclip me-2';
+                    li.appendChild(icon);
+                    li.appendChild(document.createTextNode(attachment));
+                    logAttachmentsEl.appendChild(li);
                 });
             } else {
                 logAttachmentsEl.insertAdjacentHTML('beforeend', '<li class="list-group-item text-muted">No attachments</li>');
