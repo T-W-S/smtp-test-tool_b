@@ -29,9 +29,12 @@
     --smtp-gradient-glossy: linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, transparent 50%);
 
     /* --- Glass-morphism -------------------------------------------------- */
-    --smtp-glass-bg: rgba(30, 32, 48, 0.75);
-    --smtp-glass-blur: blur(12px);
+    --smtp-glass-bg: rgba(40, 44, 65, 0.55);
+    --smtp-glass-blur: blur(16px);
     --smtp-glass-border: rgba(124, 58, 237, 0.2);
+    --smtp-glass-opacity: 0.55;
+    --smtp-glass-blur-value: 16px;
+    --smtp-glass-border-glow: 0 0 8px rgba(124, 58, 237, 0.3);
 
     /* --- Success --------------------------------------------------------- */
     --smtp-success: #10b981;
@@ -63,12 +66,12 @@
     --smtp-text-light: rgba(255, 255, 255, 0.85);
 
     /* --- Radii & shadows ------------------------------------------------ */
-    --smtp-radius-sm: 8px;
-    --smtp-radius-md: 12px;
-    --smtp-radius-lg: 16px;
-    --box-shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.15);
-    --box-shadow-md: 0 4px 16px rgba(0, 0, 0, 0.2);
-    --box-shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.25);
+    --smtp-radius-sm: 12px;
+    --smtp-radius-md: 16px;
+    --smtp-radius-lg: 24px;
+    --box-shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.1);
+    --box-shadow-md: 0 4px 20px rgba(0, 0, 0, 0.15);
+    --box-shadow-lg: 0 8px 40px rgba(0, 0, 0, 0.2);
     --transition-speed: 0.2s;
 
     /* --- Glow ------------------------------------------------------------ */
@@ -115,11 +118,12 @@ a:focus {
    3. Navbar
    -------------------------------------------------------------------------- */
 .navbar {
-    background: linear-gradient(135deg, rgba(15, 17, 33, 0.95), rgba(26, 29, 46, 0.95));
+    background: linear-gradient(135deg, rgba(15, 17, 33, 0.85), rgba(26, 29, 46, 0.85));
     backdrop-filter: var(--smtp-glass-blur);
     -webkit-backdrop-filter: var(--smtp-glass-blur);
-    box-shadow: 0 2px 20px rgba(124, 58, 237, 0.15);
+    box-shadow: 0 2px 24px rgba(124, 58, 237, 0.12);
     border-bottom: 1px solid var(--smtp-glass-border);
+    border-radius: 0 0 var(--smtp-radius-md) var(--smtp-radius-md);
     padding: 0.75rem 1rem;
 }
 
@@ -147,7 +151,7 @@ a:focus {
 .card {
     height: 100%;
     margin-bottom: 1.5rem;
-    border-radius: var(--smtp-radius-md);
+    border-radius: var(--smtp-radius-lg);
     box-shadow: var(--box-shadow-sm);
     border: 1px solid var(--smtp-glass-border);
     background: var(--smtp-glass-bg);
@@ -160,7 +164,7 @@ a:focus {
 
 .card:hover {
     transform: translateY(-2px);
-    box-shadow: var(--box-shadow-md), var(--smtp-glow-purple);
+    box-shadow: var(--box-shadow-md), var(--smtp-glow-purple), var(--smtp-glass-border-glow);
 }
 
 .card-header {
@@ -170,8 +174,8 @@ a:focus {
 }
 
 .card-header:first-child {
-    border-radius: calc(var(--smtp-radius-md) - 1px)
-        calc(var(--smtp-radius-md) - 1px) 0 0;
+    border-radius: calc(var(--smtp-radius-lg) - 1px)
+        calc(var(--smtp-radius-lg) - 1px) 0 0;
 }
 
 .card-header.bg-info,
@@ -215,11 +219,12 @@ a:focus {
     bottom: 0;
     width: 100%;
     z-index: 1000;
-    background: linear-gradient(135deg, rgba(15, 17, 33, 0.95), rgba(26, 29, 46, 0.95));
+    background: linear-gradient(135deg, rgba(15, 17, 33, 0.85), rgba(26, 29, 46, 0.85));
     backdrop-filter: var(--smtp-glass-blur);
     -webkit-backdrop-filter: var(--smtp-glass-blur);
-    box-shadow: 0 -2px 20px rgba(124, 58, 237, 0.15);
+    box-shadow: 0 -2px 24px rgba(124, 58, 237, 0.12);
     border-top: 1px solid var(--smtp-glass-border);
+    border-radius: var(--smtp-radius-md) var(--smtp-radius-md) 0 0;
     padding: 0.75rem 0;
 }
 
@@ -250,10 +255,11 @@ a:focus {
    -------------------------------------------------------------------------- */
 .form-control,
 .form-select {
-    border-radius: var(--smtp-radius-sm);
+    border-radius: var(--smtp-radius-md);
     border: 1px solid var(--smtp-border-input);
     padding: 0.625rem 0.875rem;
     background-color: rgba(15, 17, 33, 0.5);
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.15);
     transition: border-color var(--transition-speed),
         box-shadow var(--transition-speed);
 }
@@ -285,7 +291,7 @@ select.form-select {
     background-color: var(--smtp-primary-light);
     border-color: var(--smtp-primary-light-border);
     color: var(--smtp-primary);
-    border-radius: var(--smtp-radius-sm);
+    border-radius: var(--smtp-radius-md);
 }
 
 .form-check-input:checked {
@@ -313,7 +319,7 @@ select.form-select {
 .dropdown-menu {
     max-height: 300px;
     overflow-y: auto;
-    border-radius: var(--smtp-radius-md);
+    border-radius: var(--smtp-radius-lg);
     border: 1px solid var(--smtp-glass-border);
     box-shadow: var(--box-shadow-lg), var(--smtp-glow-purple);
     padding: 0.5rem 0;
@@ -327,7 +333,7 @@ select.form-select {
     padding: 0.5rem 1rem;
     transition: background-color var(--transition-speed);
     color: var(--smtp-text-light);
-    border-radius: 4px;
+    border-radius: var(--smtp-radius-sm);
     margin: 0 0.25rem;
 }
 
@@ -352,8 +358,8 @@ select.form-select {
    10. Modals
    -------------------------------------------------------------------------- */
 .modal-content {
-    border-radius: var(--smtp-radius-lg);
-    border: 1px solid var(--smtp-glass-border);
+    border-radius: calc(var(--smtp-radius-lg) + 4px);
+    border: 1px solid rgba(124, 58, 237, 0.3);
     box-shadow: var(--box-shadow-lg), var(--smtp-glow-purple-strong);
     overflow: hidden;
     background: var(--smtp-glass-bg);
@@ -387,7 +393,7 @@ select.form-select {
 }
 
 .modal.fade .modal-dialog {
-    transition: transform 0.3s ease-out;
+    transition: transform var(--transition-speed) ease-out;
 }
 
 .modal-body {
@@ -405,8 +411,8 @@ select.form-select {
    11. Buttons
    -------------------------------------------------------------------------- */
 .btn {
-    padding: 0.5rem 1rem;
-    border-radius: var(--smtp-radius-sm);
+    padding: 0.6rem 1.25rem;
+    border-radius: var(--smtp-radius-md);
     font-weight: 500;
     transition: all var(--transition-speed) ease-in-out;
     position: relative;
@@ -415,7 +421,7 @@ select.form-select {
 
 .btn:hover {
     transform: translateY(-1px);
-    box-shadow: var(--box-shadow-sm);
+    box-shadow: var(--box-shadow-sm), var(--smtp-glass-border-glow);
 }
 
 .btn-primary::after,
