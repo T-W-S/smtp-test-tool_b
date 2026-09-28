@@ -176,6 +176,13 @@ var logEntries = {{ log_entries|tojson|safe }};
 
 {% block extra_js %}
 <script>
+function appendListItem(parentEl, text) {
+    var li = document.createElement('li');
+    li.className = 'list-group-item';
+    li.textContent = text;
+    parentEl.appendChild(li);
+}
+
 document.addEventListener('DOMContentLoaded', function() {
     // View log details
     document.querySelectorAll('.view-log').forEach(function(el) {
@@ -214,10 +221,7 @@ document.addEventListener('DOMContentLoaded', function() {
             logRecipientsEl.innerHTML = '';
             if (log.recipients && log.recipients.length > 0) {
                 log.recipients.forEach(function(recipient) {
-                    var li = document.createElement('li');
-                    li.className = 'list-group-item';
-                    li.textContent = recipient;
-                    logRecipientsEl.appendChild(li);
+                    appendListItem(logRecipientsEl, recipient);
                 });
             } else {
                 logRecipientsEl.insertAdjacentHTML('beforeend', '<li class="list-group-item text-muted">None</li>');
@@ -228,10 +232,7 @@ document.addEventListener('DOMContentLoaded', function() {
             logCcEl.innerHTML = '';
             if (log.cc && log.cc.length > 0) {
                 log.cc.forEach(function(cc) {
-                    var li = document.createElement('li');
-                    li.className = 'list-group-item';
-                    li.textContent = cc;
-                    logCcEl.appendChild(li);
+                    appendListItem(logCcEl, cc);
                 });
                 document.getElementById('logCcContainer').style.display = '';
             } else {
@@ -244,10 +245,7 @@ document.addEventListener('DOMContentLoaded', function() {
             logBccEl.innerHTML = '';
             if (log.bcc && log.bcc.length > 0) {
                 log.bcc.forEach(function(bcc) {
-                    var li = document.createElement('li');
-                    li.className = 'list-group-item';
-                    li.textContent = bcc;
-                    logBccEl.appendChild(li);
+                    appendListItem(logBccEl, bcc);
                 });
                 document.getElementById('logBccContainer').style.display = '';
             } else {
