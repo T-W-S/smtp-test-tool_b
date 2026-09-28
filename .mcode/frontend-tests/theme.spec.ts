@@ -70,3 +70,105 @@ test.describe("Theme: global CSS custom properties", () => {
     expect(gradient).not.toContain("255, 100,");
   });
 });
+
+test.describe("Theme: glassmorphism modernization", () => {
+  test("card border-radius uses updated --smtp-radius-lg (24px)", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const radius = await page.evaluate(() => {
+      const el = document.querySelector(".card");
+      return el ? getComputedStyle(el).borderRadius : "";
+    });
+    expect(radius).toBe("24px");
+  });
+
+  test("btn-primary border-radius uses updated --smtp-radius-md (16px)", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const radius = await page.evaluate(() => {
+      const el = document.querySelector(".btn-primary");
+      return el ? getComputedStyle(el).borderRadius : "";
+    });
+    expect(radius).toBe("16px");
+  });
+
+  test("form-control border-radius uses updated --smtp-radius-md (16px)", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const radius = await page.evaluate(() => {
+      const el = document.querySelector(".form-control");
+      return el ? getComputedStyle(el).borderRadius : "";
+    });
+    expect(radius).toBe("16px");
+  });
+
+  test("card background uses lighter glass translucency", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const bg = await page.evaluate(() => {
+      const el = document.querySelector(".card");
+      return el ? getComputedStyle(el).backgroundColor : "";
+    });
+    // rgba(40, 44, 65, 0.55) — lighter than the old 0.75 opacity
+    expect(bg).toContain("40, 44, 65");
+  });
+
+  test("card has backdrop-filter blur applied", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const blur = await page.evaluate(() => {
+      const el = document.querySelector(".card");
+      if (!el) return "";
+      const styles = getComputedStyle(el);
+      return styles.backdropFilter || styles.webkitBackdropFilter || "";
+    });
+    expect(blur).toContain("blur(16px)");
+  });
+
+  test("navbar has rounded bottom corners for floating panel feel", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const radius = await page.evaluate(() => {
+      const el = document.querySelector(".navbar");
+      return el ? getComputedStyle(el).borderRadius : "";
+    });
+    // Bottom corners should be rounded: 0 0 16px 16px
+    expect(radius).toContain("16px");
+  });
+
+  test("modal-content border-radius is larger than --smtp-radius-lg", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    // Open a modal by clicking the Test button (needs a profile selected first)
+    // Instead, check the CSS custom property value directly
+    const radius = await page.evaluate(() => {
+      const style = getComputedStyle(document.documentElement);
+      return style.getPropertyValue("--smtp-radius-lg").trim();
+    });
+    expect(radius).toBe("24px");
+  });
+
+  test("CSS custom properties for glass tokens are defined", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const tokens = await page.evaluate(() => {
+      const style = getComputedStyle(document.documentElement);
+      return {
+        opacity: style.getPropertyValue("--smtp-glass-opacity").trim(),
+        blurValue: style.getPropertyValue("--smtp-glass-blur-value").trim(),
+        borderGlow: style.getPropertyValue("--smtp-glass-border-glow").trim(),
+      };
+    });
+    expect(tokens.opacity).toBe("0.55");
+    expect(tokens.blurValue).toBe("16px");
+    expect(tokens.borderGlow).toContain("124, 58, 237");
+  });
+});

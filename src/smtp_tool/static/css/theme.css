@@ -29,11 +29,11 @@
     --smtp-gradient-glossy: linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, transparent 50%);
 
     /* --- Glass-morphism -------------------------------------------------- */
-    --smtp-glass-bg: rgba(40, 44, 65, 0.55);
-    --smtp-glass-blur: blur(16px);
-    --smtp-glass-border: rgba(124, 58, 237, 0.2);
     --smtp-glass-opacity: 0.55;
     --smtp-glass-blur-value: 16px;
+    --smtp-glass-bg: rgba(40, 44, 65, var(--smtp-glass-opacity));
+    --smtp-glass-blur: blur(var(--smtp-glass-blur-value));
+    --smtp-glass-border: rgba(124, 58, 237, 0.2);
     --smtp-glass-border-glow: 0 0 8px rgba(124, 58, 237, 0.3);
 
     /* --- Success --------------------------------------------------------- */
