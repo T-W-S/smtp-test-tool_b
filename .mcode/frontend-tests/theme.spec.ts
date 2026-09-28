@@ -150,13 +150,11 @@ test.describe("Theme: glassmorphism modernization", () => {
     page,
   }) => {
     await page.goto("/");
-    // Open a modal by clicking the Test button (needs a profile selected first)
-    // Instead, check the CSS custom property value directly
     const radius = await page.evaluate(() => {
-      const style = getComputedStyle(document.documentElement);
-      return style.getPropertyValue("--smtp-radius-lg").trim();
+      const el = document.querySelector(".modal-content");
+      return el ? getComputedStyle(el).borderRadius : "";
     });
-    expect(radius).toBe("24px");
+    expect(radius).toBe("28px");
   });
 
   test("CSS custom properties for glass tokens are defined", async ({
