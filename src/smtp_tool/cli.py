@@ -22,7 +22,7 @@ from typing import Any
 from smtp_tool import create_app
 from smtp_tool.services import config_service
 from smtp_tool.services.email_validator import validate_email
-from smtp_tool.services.smtp_service import DEFAULT_SMTP_PORT
+from smtp_tool.services.smtp_service import DEFAULT_SMTP_PORT, SMTPService
 
 # ---------------------------------------------------------------------------
 # Logging

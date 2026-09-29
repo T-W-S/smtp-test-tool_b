@@ -400,7 +400,8 @@
               } else {
                 showToast('Error: ' + (data.message ?? 'Failed to delete sender'), 'danger');
               }
-            } catch {
+            } catch (err) {
+              console.error('Error deleting sender:', err);
               showToast('Error deleting sender email.', 'danger');
             }
           }
@@ -429,7 +430,8 @@
               } else {
                 showToast('Error: ' + (data.message ?? 'Failed to delete recipient'), 'danger');
               }
-            } catch {
+            } catch (err) {
+              console.error('Error deleting recipient:', err);
               showToast('Error deleting recipient email.', 'danger');
             }
           }
@@ -459,7 +461,8 @@
             } else {
               showToast('Error saving sender: ' + (data.message ?? ''), 'danger');
             }
-          } catch {
+          } catch (err) {
+            console.error('Error saving sender:', err);
             showToast('Error saving sender.', 'danger');
           }
         })();
@@ -504,7 +507,8 @@
             } else {
               showToast('Error saving recipient: ' + (data.message ?? ''), 'danger');
             }
-          } catch {
+          } catch (err) {
+            console.error('Error saving recipient:', err);
             showToast('Error saving recipient.', 'danger');
           }
         })();
@@ -608,7 +612,8 @@
             } else {
               showToast('Error loading test data: ' + (data.message ?? ''), 'danger');
             }
-          } catch {
+          } catch (err) {
+            console.error('Error loading test data:', err);
             showToast('Error loading test data.', 'danger');
           }
         })();
@@ -710,7 +715,8 @@
             if (status)
               status.innerHTML = `<div class="alert alert-danger"><i class="fas fa-times-circle me-2"></i>Connection failed: ${escapeHtml(data.error ?? 'Unknown error')}</div>`;
           }
-        } catch {
+        } catch (err) {
+          console.error('Error testing connection:', err);
           if (status)
             status.innerHTML = `<div class="alert alert-danger"><i class="fas fa-times-circle me-2"></i>Error testing connection.</div>`;
         }
@@ -807,7 +813,8 @@
         } else {
           showToast('Error updating profile: ' + (data.message ?? 'Unknown error'), 'danger');
         }
-      } catch {
+      } catch (err) {
+        console.error('Error updating profile:', err);
         showToast('Error updating profile.', 'danger');
       }
     });
@@ -875,7 +882,8 @@
           } else {
             showToast('Error loading template: ' + (data.message ?? ''), 'danger');
           }
-        } catch {
+        } catch (err) {
+          console.error('Error loading template:', err);
           showToast('Error loading template.', 'danger');
         }
       });
