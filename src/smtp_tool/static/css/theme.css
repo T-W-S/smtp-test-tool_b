@@ -284,7 +284,9 @@ textarea.html-mode:focus {
 
 select.form-select {
     height: auto;
-    appearance: auto;
+    appearance: none;
+    padding-right: 2.25rem;
+    min-height: calc(1.5em + 1.25rem + 2px);
 }
 
 .input-group-text {
