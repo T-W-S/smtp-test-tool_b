@@ -15,8 +15,7 @@ FROM python:3.12-slim
 
 WORKDIR /app
 
-RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends \
-    curl \
+RUN apt-get update && apt-get upgrade -y \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=builder /install /usr/local
@@ -40,6 +39,6 @@ USER 10001:10001
 EXPOSE 5000
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-  CMD curl -f http://localhost:5000/health_check || exit 1
+  CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health_check', timeout=3).close()"]
 
 CMD ["gunicorn", "--bind", "0.0.0.0:5000", "--reuse-port", "--workers=1", "--access-logfile=-", "--error-logfile=-", "smtp_tool:create_app()"]
