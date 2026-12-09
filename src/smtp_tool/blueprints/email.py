@@ -236,7 +236,7 @@ def send_email():
                     else []
                 ),
                 "message_id": result.get("message_id", ""),
-                "smtp_log": result.get("smtp_log", []),
+                "smtp_log": result.get("smtp_log", []) if settings.get("log_smtp_traffic", True) else [],
             }
 
             if settings.get("log_message_content", False):
@@ -269,8 +269,11 @@ def send_email():
                     if attachments
                     else []
                 ),
-                "smtp_log": result.get("smtp_log", []),
+                "smtp_log": result.get("smtp_log", []) if settings.get("log_smtp_traffic", True) else [],
             }
+            if settings.get("log_message_content", False):
+                log_entry["body"] = body
+                log_entry["body_type"] = body_type
             config_service.add_log_entry(log_entry)
 
             failure_result = {

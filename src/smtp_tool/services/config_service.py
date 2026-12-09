@@ -257,9 +257,19 @@ def delete_template(name: str) -> bool:
 # ========================================================================
 
 
+def prune_expired_logs():
+    """Expire stored send history using database creation timestamps."""
+    from datetime import UTC, timedelta
+    days = int(get_settings().get("log_retention_days", 30))
+    cutoff = datetime.now(UTC) - timedelta(days=max(1, min(days, 365)))
+    LogEntry.query.filter(LogEntry.created_at < cutoff).delete(synchronize_session=False)
+
+
 def get_logs() -> list[dict[str, Any]]:
     """Return all log entries as a list of dicts."""
     try:
+        prune_expired_logs()
+        db.session.commit()
         entries: list[LogEntry] = LogEntry.query.order_by(LogEntry.id.asc()).all()
         return [_log_entry_to_dict(e) for e in entries]
     except Exception as e:
@@ -294,6 +304,7 @@ def add_log_entry(log_entry: dict[str, Any]) -> bool:
         db.session.add(entry)
         db.session.flush()  # assign id so we can count
 
+        prune_expired_logs()
         # Enforce cap: delete oldest entries exceeding MAX_LOG_ENTRIES
         total = LogEntry.query.count()
         if total > MAX_LOG_ENTRIES:

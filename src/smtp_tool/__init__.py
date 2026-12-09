@@ -86,6 +86,14 @@ def create_app(test_config: dict | None = None) -> Flask:
         if os.environ.get("MAILPIT_SEED_PROFILE", "").lower() in {"1", "true", "yes"}:
             config_service.init_mailpit_profile()
 
+    @app.before_request
+    def refresh_runtime_settings():
+        if app.testing:
+            return
+        from smtp_tool.services.config_service import get_settings
+        level = get_settings().get("log_level", "INFO")
+        apply_log_level(level)
+
     # Request cache for duplicate prevention (shared mutable dict) --------
     app.extensions["request_cache"] = {}
 
@@ -204,3 +212,14 @@ def _configure_logging(app: Flask) -> None:
     if not root_logger.handlers:
         root_logger.addHandler(file_handler)
         root_logger.addHandler(stream_handler)
+
+
+def apply_log_level(name):
+    """Apply the persisted level to application logging in this worker."""
+    level = getattr(logging, str(name).upper(), logging.INFO)
+    if not isinstance(level, int):
+        level = logging.INFO
+    root = logging.getLogger()
+    root.setLevel(level)
+    for handler in root.handlers:
+        handler.setLevel(level)
