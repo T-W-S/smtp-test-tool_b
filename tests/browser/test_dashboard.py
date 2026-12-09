@@ -190,3 +190,58 @@ def test_diagnostic_failure_guidance(page):
     expect(help_panel).to_contain_text("not authorized")
     expect(help_panel).to_contain_text("Suggested action")
     expect(help_panel.locator("a")).to_have_attribute("href", "https://www.rfc-editor.org/rfc/rfc7208")
+
+
+@pytest.mark.parametrize("kind,field,button", [
+    ("sender", "sender", "saveSender"),
+    ("recipient", "recipients", "saveRecipient"),
+])
+def test_save_address_preserves_composition(page, kind, field, button):
+    page.goto(URL)
+    page.locator("#profile").select_option(label="Mailpit - Local Inbox")
+    profile = page.locator("#profile").input_value()
+    address = f"browser-{kind}@example.net"
+    page.locator("#" + field).fill(address)
+    page.locator("#subject").fill("Preserve draft")
+    page.locator("#body").fill("Unsaved draft body")
+    page.locator("#" + kind + "Dropdown").click()
+    page.locator("#" + button).click()
+    toast = page.locator(".smtp-notification[data-status='success']")
+    expect(toast).to_contain_text("saved successfully")
+    expect(page.locator("#profile")).to_have_value(profile)
+    expect(page.locator("#subject")).to_have_value("Preserve draft")
+    expect(page.locator("#body")).to_have_value("Unsaved draft body")
+    expect(page.locator("#" + field)).to_have_value(address)
+    expect(page.locator(f".saved-{kind}[data-email='{address}']")).to_have_count(1)
+    toast.locator(".btn-close").click()
+    expect(toast).to_have_count(0)
+
+
+def test_spf_preset_submission_and_reset(page):
+    page.goto(URL)
+    page.locator("#profile").select_option(label="Mailpit - Local Inbox")
+    page.locator("#sender").fill("probe@example.net")
+    page.locator("#recipients").fill("recipient@example.com")
+    page.locator("#cc").fill("copy@example.com")
+    page.locator("#bcc").fill("hidden@example.com")
+    page.locator('[data-test="spf"]').click()
+    expect(page.locator("#subject")).to_have_value("SPF Test Email")
+    expect(page.locator("#sender")).to_have_value("probe@example.net")
+    expect(page.locator("#cc")).to_have_value("copy@example.com")
+    expect(page.locator("#bcc")).to_have_value("hidden@example.com")
+    def respond(route):
+        data = route.request.post_data
+        assert "custom_headers" in data
+        assert "X-SMTP-Test" in data and "SPF-Test" in data
+        route.fulfill(json={"success": True, "message": "Accepted"})
+    page.route("**/send_email", respond)
+    page.locator("#sendButton").click()
+    expect(page.locator("#statusModalTitle")).to_have_text("Accepted by SMTP server")
+    page.reload()
+    page.locator("#profile").select_option(label="Mailpit - Local Inbox")
+    page.locator("#sender").fill("probe@example.net")
+    page.locator('[data-test="spf"]').click()
+    expect(page.locator("#emailForm")).to_have_attribute("data-custom-headers", '{"X-SMTP-Test":"SPF-Test"}')
+    page.locator('[data-test="plain"]').click()
+    expect(page.locator("#subject")).to_have_value("Plain Text Test")
+    assert page.locator("#emailForm").get_attribute("data-custom-headers") is None
