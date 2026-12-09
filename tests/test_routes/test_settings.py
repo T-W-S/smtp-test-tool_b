@@ -98,3 +98,71 @@ class TestLogRoutes:
 
         with app.app_context():
             assert len(config_service.get_logs()) == 0
+
+
+def test_advanced_settings_runtime_and_default_sender(client, app):
+    import logging
+    root = logging.getLogger()
+    previous = root.level
+    handlers = [(handler, handler.level) for handler in root.handlers]
+    try:
+        response = client.post("/update_settings", data={
+            "send_hostname": "probe.example.com",
+            "default_sender": "probe@example.com",
+            "log_level": "DEBUG",
+            "log_retention_days": "7",
+            "log_smtp_traffic": "on",
+            "log_message_content": "on",
+            "max_attachment_size_mb": "12",
+        })
+        assert response.status_code == 302
+        assert root.level == logging.DEBUG
+        with app.app_context():
+            settings = config_service.get_settings()
+            assert settings["log_retention_days"] == 7
+            assert settings["max_attachment_size_mb"] == 12
+            assert settings["log_smtp_traffic"] is True
+            assert settings["log_message_content"] is True
+        assert b'value="probe@example.com"' in client.get("/").data
+    finally:
+        root.setLevel(previous)
+        for handler, level in handlers:
+            handler.setLevel(level)
+
+
+@pytest.mark.parametrize("field,value", [
+    ("log_level", "INVALID"),
+    ("log_retention_days", "0"),
+    ("log_retention_days", "366"),
+    ("max_attachment_size_mb", "0"),
+    ("max_attachment_size_mb", "101"),
+    ("send_hostname", "invalid host"),
+])
+def test_invalid_advanced_settings_preserve_configuration(client, app, field, value):
+    with app.app_context():
+        before = config_service.get_settings()
+    data = {
+        "send_hostname": "probe.example.com",
+        "default_sender": "probe@example.com",
+        "log_level": "INFO",
+        "log_retention_days": "7",
+        "max_attachment_size_mb": "12",
+    }
+    data[field] = value
+    assert client.post("/update_settings", data=data).status_code == 302
+    with app.app_context():
+        assert config_service.get_settings() == before
+
+
+def test_log_retention_removes_expired_entries(app):
+    from datetime import UTC, datetime, timedelta
+    from smtp_tool.models import LogEntry, db
+    with app.app_context():
+        assert config_service.update_settings({"log_retention_days": 7})
+        assert config_service.add_log_entry({"subject": "Expired"})
+        assert config_service.add_log_entry({"subject": "Recent"})
+        expired = LogEntry.query.filter_by(subject="Expired").one()
+        expired.created_at = datetime.now(UTC) - timedelta(days=8)
+        db.session.commit()
+        assert [entry["subject"] for entry in config_service.get_logs()] == ["Recent"]
+        assert LogEntry.query.filter_by(subject="Expired").count() == 0
