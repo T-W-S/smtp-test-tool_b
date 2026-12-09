@@ -728,3 +728,62 @@ select.form-select {
         margin-bottom: 1rem;
     }
 }
+
+
+/* Dashboard shell: retain Bootstrap collapse on smaller screens. */
+.dashboard-shell {
+    padding-bottom: 0;
+    --smtp-bg-darker: #101827;
+    --smtp-glass-bg: #182335;
+    --smtp-glass-border: #344155;
+    --smtp-glass-border-glow: none;
+    --smtp-glow-purple: none;
+    --smtp-glow-blue: none;
+    --smtp-glow-purple-strong: none;
+    --smtp-gradient-primary: #2563eb;
+    --smtp-gradient-primary-hover: #1d4ed8;
+    background: var(--smtp-bg-darker);
+}
+.dashboard-nav.navbar {
+    background: #141f30;
+    border-radius: 0;
+    box-shadow: none;
+    backdrop-filter: none;
+}
+.dashboard-nav .navbar-brand {
+    background: none;
+    color: #e8eef8;
+    -webkit-text-fill-color: currentColor;
+    font-size: 1rem;
+    white-space: normal;
+}
+.dashboard-nav .nav-link {
+    color: #b9c6d8;
+    border-radius: 8px;
+    padding: .7rem .8rem;
+}
+.dashboard-nav .nav-link.active {
+    background: #263d60;
+    color: #fff;
+}
+.dashboard-main { min-width: 0; min-height: 100vh; display: flex; flex-direction: column; }
+.dashboard-main > .container { width: 100%; max-width: 1440px; padding-inline: clamp(1rem, 3vw, 2rem); }
+.dashboard-shell .dashboard-footer {
+    position: static;
+    margin-top: auto !important;
+    background: transparent;
+    color: var(--bs-secondary-color);
+    border-top: 1px solid var(--smtp-glass-border);
+    box-shadow: none;
+}
+.dashboard-shell .card { box-shadow: none; backdrop-filter: none; }
+.dashboard-shell .card:hover, .dashboard-shell .btn:hover { transform: none; }
+@media (min-width: 992px) {
+    .dashboard-shell { display: grid; grid-template-columns: 244px minmax(0, 1fr); }
+    .dashboard-nav.navbar { position: sticky; top: 0; height: 100vh; align-items: stretch; border-bottom: 0; border-right: 1px solid #344155; overflow-y: auto; }
+    .dashboard-nav > .container-fluid { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 1.5rem; padding: .75rem .25rem; }
+    .dashboard-nav .navbar-collapse { flex-direction: column; align-items: stretch; justify-content: space-between; flex-grow: 1; }
+    .dashboard-nav .navbar-nav { flex-direction: column; gap: .35rem; width: 100%; margin-right: 0 !important; }
+    .dashboard-nav .nav-link { display: block; }
+    .dashboard-nav .navbar-brand { margin-right: 0; }
+}
