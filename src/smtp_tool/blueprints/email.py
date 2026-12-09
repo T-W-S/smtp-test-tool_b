@@ -433,3 +433,27 @@ def email_security_dns():
 @email_bp.get("/email-security")
 def email_security_page():
     return render_template("email_security.html")
+
+
+@email_bp.post("/api/email-security/spf")
+def email_security_spf():
+    from smtp_tool.services.auth_diagnostics import evaluate_spf
+    data = request.get_json(silent=True) or {}
+    if not isinstance(data, dict) or any(not isinstance(data.get(k, ""), str) for k in ("ip", "sender", "helo")):
+        return jsonify({"success": False, "message": "Invalid input"}), 400
+    try:
+        return jsonify(evaluate_spf(data.get("ip", ""), data.get("sender", ""), data.get("helo", "")))
+    except ValueError as exc:
+        return jsonify({"success": False, "message": str(exc)}), 400
+
+
+@email_bp.post("/api/email-security/headers")
+def email_security_headers():
+    from smtp_tool.services.auth_diagnostics import inspect_headers
+    upload = request.files.get("message")
+    if upload is None:
+        return jsonify({"success": False, "message": "Supply a message file"}), 400
+    try:
+        return jsonify(inspect_headers(upload.stream.read(2 * 1024 * 1024 + 1)))
+    except ValueError as exc:
+        return jsonify({"success": False, "message": str(exc)}), 400
