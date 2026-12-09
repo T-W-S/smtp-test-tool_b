@@ -28,3 +28,35 @@ jobs:
         run: python -m pytest --ignore=tests/e2e -ra
       - if: always()
         run: python -m pip list
+
+  docker-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build image
+        run: docker build -t smtp-tool:ci .
+      - name: Prepare local storage
+        run: sudo install -d -m 700 -o 10001 -g 10001 data data/config data/logs
+      - name: Start container
+        run: docker run -d --name smtp-tool-ci -p 127.0.0.1:5000:5000 -v "$PWD/data:/data" smtp-tool:ci
+      - name: Check application and privileges
+        run: |
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:5000/health_check; then break; fi
+            sleep 2
+          done
+          curl --fail http://127.0.0.1:5000/health_check
+          test "$(docker exec smtp-tool-ci id -u)" = 10001
+          docker exec smtp-tool-ci test -w /data/config
+          docker exec smtp-tool-ci test -w /data/logs
+          docker exec smtp-tool-ci test -f /data/config/smtp_tool.db
+          docker exec smtp-tool-ci test -f /data/config/.credential-key
+          docker restart smtp-tool-ci
+          curl --retry 15 --retry-connrefused --retry-delay 2 --fail http://127.0.0.1:5000/health_check
+      - name: Container diagnostics
+        if: always()
+        run: docker logs smtp-tool-ci || true
+      - name: Cleanup
+        if: always()
+        run: docker rm -f smtp-tool-ci || true
