@@ -5,7 +5,7 @@ WORKDIR /build
 
 RUN pip install --no-cache-dir -U pip
 
-COPY pyproject.toml ./
+COPY pyproject.toml README.md ./
 COPY src/ ./src/
 
 RUN pip install --no-cache-dir --prefix=/install .
@@ -23,14 +23,19 @@ COPY --from=builder /install /usr/local
 
 COPY src/ ./src/
 
-RUN mkdir -p /data/config /data/logs && \
-    chmod -R 777 /data
+RUN groupadd --gid 10001 smtp-tool && \
+    useradd --uid 10001 --gid 10001 --create-home smtp-tool && \
+    mkdir -p /data/config /data/logs && \
+    chown -R 10001:10001 /data && \
+    chmod -R 700 /data
 
 ENV SMTP_CONFIG_DIR=/data/config
 ENV SMTP_LOG_DIR=/data/logs
 ENV LOG_LEVEL=INFO
 ENV PYTHONUNBUFFERED=1
 ENV PYTHONPATH=/app/src
+
+USER 10001:10001
 
 EXPOSE 5000
 
