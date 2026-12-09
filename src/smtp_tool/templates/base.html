@@ -45,6 +45,13 @@
                             <i class="fas fa-history me-1"></i>Logs
                         </a>
                     </li>
+                    {% if config.MAILPIT_UI_URL or config.MAILPIT_UI_PORT %}
+                    <li class="nav-item">
+                        <a class="nav-link" id="mailpit-inbox-link" href="{{ config.MAILPIT_UI_URL or '#' }}" data-mailpit-port="{{ config.MAILPIT_UI_PORT }}" target="_blank" rel="noopener noreferrer">
+                            <i class="fas fa-inbox me-1"></i>Test Inbox <i class="fas fa-external-link-alt ms-1"></i>
+                        </a>
+                    </li>
+                    {% endif %}
                 </ul>
                 <div class="d-flex">
                     <a href="https://github.com/T-W-S/smtp-tool" target="_blank" class="btn btn-outline-light btn-sm">
@@ -85,6 +92,19 @@
     <script src="{{ url_for('static', filename='vendor/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
     <!-- App JS -->
     <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+    <script>
+        (() => {
+            const link = document.getElementById('mailpit-inbox-link');
+            if (link && link.getAttribute('href') === '#') {
+                const url = new URL(window.location.href);
+                url.port = link.dataset.mailpitPort;
+                url.pathname = '/';
+                url.search = '';
+                url.hash = '';
+                link.href = url.href;
+            }
+        })();
+    </script>
     {% block extra_js %}{% endblock %}
 </body>
 </html>

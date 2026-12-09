@@ -18,6 +18,8 @@ services:
       - SMTP_LOG_DIR=/data/logs
       - PYTHONUNBUFFERED=1
       - LOG_LEVEL=INFO
+      - MAILPIT_UI_PORT=${MAILPIT_UI_PORT:-8025}
+      - MAILPIT_UI_URL=${MAILPIT_UI_URL:-}
     networks:
       - smtp-tool-network
     healthcheck:
@@ -26,6 +28,14 @@ services:
       timeout: 10s
       retries: 3
       start_period: 15s
+
+  mailpit:
+    image: axllent/mailpit:v1.27
+    restart: unless-stopped
+    ports:
+      - "${MAILPIT_UI_PORT:-8025}:8025"
+    networks:
+      - smtp-tool-network
 
 networks:
   smtp-tool-network:

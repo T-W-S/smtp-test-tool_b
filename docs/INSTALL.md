@@ -22,6 +22,12 @@ Use http://do175:5001 for the application and http://do175:8025 for Mailpit. Cre
 
 The development web interfaces are intended for a trusted, restricted LAN only. Application authentication is not yet implemented. Do not expose these ports to the Internet.
 
+## Integrated test inbox
+
+Mailpit is included in the standard Compose stack. Open **Test Inbox** in the application navigation to launch Mailpit in a separate tab. The SMTP endpoint is internal to Docker (mailpit:1025); the inbox UI is published on port 8025 by default. Set MAILPIT_UI_PORT in the Compose .env file to change the host port, or MAILPIT_UI_URL to a trusted external inbox URL when using a reverse proxy. The default link uses the application's browser hostname and scheme.
+
+Mailpit messages are currently disposable; recreating its container may clear the inbox. No outbound relay is configured. Restrict inbox access to trusted users because captured messages may contain sensitive content.
+
 ## Persistent storage
 
 The application runs as UID/GID 10001 and uses ./data as a bind mount. Start with a fresh directory; do not copy the old plaintext credential database. Existing production data is untouched.
