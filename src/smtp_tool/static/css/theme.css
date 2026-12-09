@@ -149,7 +149,7 @@ a:focus {
    4. Cards
    -------------------------------------------------------------------------- */
 .card {
-    height: 100%;
+    height: auto;
     margin-bottom: 1.5rem;
     border-radius: var(--smtp-radius-lg);
     box-shadow: var(--box-shadow-sm);
@@ -849,3 +849,62 @@ select.form-select {
 }
 .dashboard-shell .log-transcript { background: var(--bs-tertiary-bg); color: var(--bs-body-color); }
 .dashboard-shell .log-transcript pre { max-height: 50vh; overflow: auto; overflow-wrap: anywhere; }
+
+
+/* Unified workspace: use the log page's neutral visual language throughout. */
+.dashboard-shell {
+    --smtp-primary: #2563eb;
+    --smtp-primary-hover: #1d4ed8;
+    --smtp-primary-active: #1e40af;
+    --smtp-border-input: var(--smtp-glass-border);
+    --smtp-primary-focus-border: #60a5fa;
+    --smtp-primary-focus-shadow: rgba(37,99,235,.2);
+    --smtp-radius-sm: 6px;
+    --smtp-radius-md: 8px;
+    --smtp-radius-lg: 12px;
+    --smtp-gradient-glossy: none;
+}
+.dashboard-main > .container { flex: 0 0 auto; }
+.dashboard-shell .card-header,
+.dashboard-shell .card-header.bg-primary,
+.dashboard-shell .card-header.bg-info,
+.dashboard-shell .card-header.bg-secondary,
+.dashboard-shell .card-header.bg-success {
+    background: var(--smtp-glass-bg) !important;
+    color: var(--bs-body-color) !important;
+    border-bottom: 1px solid var(--smtp-glass-border);
+}
+.dashboard-shell .card-header::after { display: none; }
+.dashboard-shell .table {
+    --bs-table-color: var(--bs-body-color);
+    --bs-table-bg: var(--smtp-glass-bg);
+    --bs-table-striped-color: var(--bs-body-color);
+    --bs-table-striped-bg: var(--bs-tertiary-bg);
+    --bs-table-hover-color: var(--bs-body-color);
+    --bs-table-hover-bg: var(--bs-tertiary-bg);
+    --bs-table-border-color: var(--smtp-glass-border);
+}
+.dashboard-shell .table thead th {
+    background: var(--bs-tertiary-bg);
+    color: var(--bs-body-color);
+}
+.dashboard-shell .table-responsive { overflow-x: auto; }
+.dashboard-shell .table .btn {
+    background: transparent;
+    color: var(--bs-body-color);
+    border: 1px solid var(--smtp-glass-border);
+    padding: .3rem .55rem;
+    min-width: 0;
+    box-shadow: none;
+    border-radius: 6px;
+}
+.dashboard-shell .table .btn-danger { color: var(--bs-danger-text-emphasis); }
+.dashboard-shell .table .btn::after { display: none; }
+.dashboard-shell .btn-primary { background: #2563eb; border-color: #2563eb; }
+.dashboard-shell .btn-primary:hover { background: #1d4ed8; }
+.dashboard-shell .btn::before, .dashboard-shell .btn::after { background: none; }
+.dashboard-shell .form-control, .dashboard-shell .form-select { border-color: var(--smtp-glass-border); }
+.dashboard-shell .card-header .btn-light { background: transparent; color: var(--bs-body-color); border: 1px solid var(--smtp-glass-border); }
+.dashboard-shell #security-form { height: auto; }
+.dashboard-shell section[aria-labelledby="inbox-heading"] { height: auto; }
+.dashboard-shell #security-results .card { margin-bottom: 0; }

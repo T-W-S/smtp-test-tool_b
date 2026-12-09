@@ -68,3 +68,27 @@ def test_log_readability_and_details(page):
     row.locator(".view-log").click()
     expect(page.locator("#logDetailsModal")).to_be_visible()
     expect(page.locator("#logSubject")).to_have_text("Browser validation")
+
+
+def test_compact_workspace(page):
+    page.set_viewport_size({"width": 1440, "height": 900})
+    page.goto(URL)
+    inbox = page.locator("section[aria-labelledby='inbox-heading']")
+    expect(inbox).to_be_visible()
+    assert inbox.bounding_box()["height"] < 250
+    assert page.locator("#emailForm").bounding_box()["y"] < 800
+    expect(page.locator("#sendButton")).to_be_visible()
+    page.goto(URL + "/email-security")
+    assert page.locator("#security-form").bounding_box()["height"] < 250
+
+
+@pytest.mark.parametrize("path", ["/settings", "/templates", "/logs"])
+def test_neutral_table_headers(page, path):
+    page.goto(URL + path)
+    for mode in ("dark", "light"):
+        page.locator("#theme-preference").select_option(mode)
+        header = page.locator(".card-header").first
+        assert header.evaluate("""el => {
+            const style = getComputedStyle(el);
+            return style.backgroundImage === 'none';
+        }""")
