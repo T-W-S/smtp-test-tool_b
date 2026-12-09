@@ -14,8 +14,6 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
-      SMTP_CONFIG_DIR: ${{ runner.temp }}/smtp-config
-      SMTP_LOG_DIR: ${{ runner.temp }}/smtp-logs
       SESSION_SECRET: ci-test-only
     steps:
       - uses: actions/checkout@v4
@@ -23,6 +21,10 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install '.[dev]'
-      - run: python -m pytest --ignore=tests/e2e -ra
+      - name: Run baseline tests
+        env:
+          SMTP_CONFIG_DIR: ${{ runner.temp }}/smtp-config
+          SMTP_LOG_DIR: ${{ runner.temp }}/smtp-logs
+        run: python -m pytest --ignore=tests/e2e -ra
       - if: always()
         run: python -m pip list
