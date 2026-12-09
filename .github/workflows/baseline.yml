@@ -240,6 +240,19 @@ jobs:
           python -m pip install pip-audit
       - name: Audit resolved runtime dependencies
         run: pip-audit -r runtime-dependencies.txt --format json --output dependency-audit.json
+      - name: Display vulnerability findings
+        if: always()
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report = Path("dependency-audit.json")
+          if report.exists():
+              for dep in json.loads(report.read_text())["dependencies"]:
+                  for vuln in dep.get("vulns", []):
+                      print(dep["name"], dep["version"], vuln["id"],
+                            "fixed versions:", vuln.get("fix_versions", []))
+          PY
       - name: Retain audit evidence
         if: always()
         uses: actions/upload-artifact@v4
