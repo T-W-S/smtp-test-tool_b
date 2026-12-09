@@ -233,6 +233,7 @@
       sendButton.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Sending…';
 
       const formData = new FormData(emailForm);
+      if (emailForm.dataset.customHeaders) formData.set('custom_headers', emailForm.dataset.customHeaders);
 
       // Body type / HTML formatting
       const isHtml = htmlToggle?.checked;
@@ -326,6 +327,7 @@
     // -- Form reset: clear special attachment data ----------------------------
     const resetBtn = emailForm?.querySelector('button[type="reset"]');
     resetBtn?.addEventListener('click', () => {
+      delete emailForm.dataset.customHeaders;
       delete emailForm.dataset.specialAttachment;
       const badge = $('#specialAttachmentBadge');
       if (badge) {
@@ -558,12 +560,14 @@
             const params = new URLSearchParams({ test_type: testType });
             const sender = $('#sender')?.value.trim();
             const recipient = $('#recipients')?.value.trim();
-            if (testType === 'spf' && sender && sender.includes('@') && sender.split('@').pop().includes('.')) params.set('sender', sender);
+            if (testType === 'spf' && sender) params.set('sender', sender);
             if (recipient) params.set('recipient', recipient);
             const data = await fetchJSON('/get_test_data?' + params.toString());
 
             if (data.success) {
               const td = data.test_data;
+              if (td.custom_headers) emailForm.dataset.customHeaders = JSON.stringify(td.custom_headers);
+              else delete emailForm.dataset.customHeaders;
 
               if (td.sender) { const f = $('#sender'); if (f && (testType === 'spf' || !f.value.trim())) f.value = td.sender; }
               if (td.recipients) { const f = $('#recipients'); if (f && !f.value.trim()) f.value = td.recipients.join(', '); }
@@ -578,8 +582,7 @@
                 if (bodyTypeField) bodyTypeField.value = 'plain';
               }
 
-              if (td.cc) { const f = $('#cc'); if (f) f.value = td.cc.join(', '); }
-              if (td.bcc) { const f = $('#bcc'); if (f) f.value = td.bcc.join(', '); }
+              // Preserve explicitly entered CC and BCC recipients.
 
               showToast('Test data loaded. Review and click "Send Email" to proceed.', 'info');
 
