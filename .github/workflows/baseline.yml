@@ -261,3 +261,43 @@ jobs:
           path: |
             runtime-dependencies.txt
             dependency-audit.json
+
+
+  container-security:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build runtime image
+        run: docker build --pull -t smtp-tool:security .
+      - name: Scan runtime image for vulnerabilities
+        uses: aquasecurity/trivy-action@0.33.1
+        with:
+          image-ref: smtp-tool:security
+          scanners: vuln
+          format: table
+          output: container-security.txt
+          severity: HIGH,CRITICAL
+          ignore-unfixed: false
+          exit-code: '1'
+      - name: Display scan findings
+        if: always()
+        run: |
+          if test -f container-security.txt; then cat container-security.txt; fi
+      - name: Retain scan evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: container-security
+          path: container-security.txt
+
+  repository-secrets:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Scan reachable Git history
+        run: |
+          docker run --rm -v "$PWD:/repo:ro" zricethezav/gitleaks:v8.24.3 git /repo --redact=100 --no-banner
