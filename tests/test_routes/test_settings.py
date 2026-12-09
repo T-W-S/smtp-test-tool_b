@@ -44,90 +44,31 @@ class TestSettingsRoutes:
             assert settings["log_level"] == "WARNING"
 
 
-class TestTemplateRoutes:
-    """Test template add/delete/get routes."""
+class TestRetiredTemplateRoutes:
+    """Retired web endpoints must not expose or modify stored templates."""
 
-    def test_add_template_redirect(self, client):
-        response = client.post(
-            "/add_template",
-            data={
-                "name": "My Template",
-                "subject": "Test Subject",
-                "body_type": "plain",
-                "body": "Template body text",
-            },
-        )
-        assert response.status_code == 302
-
-    def test_add_template_persists(self, client, app):
-        client.post(
-            "/add_template",
-            data={
-                "name": "Persisted Template",
-                "subject": "Subject",
-                "body_type": "html",
-                "body": "<p>Hello</p>",
-            },
-        )
-
+    @pytest.mark.parametrize("method,path", [
+        ("GET", "/templates"),
+        ("POST", "/add_template"),
+        ("POST", "/delete_template/legacy"),
+        ("GET", "/get_template/legacy"),
+        ("GET", "/get_template/nonexistent"),
+    ])
+    def test_retired_routes(self, client, app, method, path):
         with app.app_context():
-            tpl = config_service.get_template("Persisted Template")
-            assert tpl is not None
-            assert tpl["subject"] == "Subject"
-            assert tpl["body_type"] == "html"
-
-    def test_add_template_missing_required(self, client):
-        response = client.post(
-            "/add_template",
-            data={
-                "name": "",
-                "body": "",
-            },
-        )
-        # Missing name/body returns JSON error
-        assert response.status_code == 200
-        data = response.get_json()
-        assert data["success"] is False
-
-    def test_delete_template(self, client, app):
+            assert config_service.add_template({
+                "name": "legacy", "subject": "Original",
+                "body_type": "plain", "body": "Preserved content",
+            })
+        response = client.open(path, method=method, data={
+            "name": "legacy", "subject": "Changed", "body": "Changed",
+        } if method == "POST" else None)
+        assert response.status_code == 404
         with app.app_context():
-            config_service.add_template(
-                {
-                    "name": "deleteme",
-                    "subject": "s",
-                    "body_type": "plain",
-                    "body": "b",
-                }
-            )
-
-        response = client.post("/delete_template/deleteme")
-        assert response.status_code == 302
-
-        with app.app_context():
-            assert config_service.get_template("deleteme") is None
-
-    def test_get_template_json(self, client, app):
-        with app.app_context():
-            config_service.add_template(
-                {
-                    "name": "fetchme",
-                    "subject": "Fetch Subject",
-                    "body_type": "plain",
-                    "body": "Fetch Body",
-                }
-            )
-
-        response = client.get("/get_template/fetchme")
-        assert response.status_code == 200
-        data = response.get_json()
-        assert data["success"] is True
-        assert data["template"]["subject"] == "Fetch Subject"
-
-    def test_get_template_not_found(self, client):
-        response = client.get("/get_template/nonexistent")
-        assert response.status_code == 200
-        data = response.get_json()
-        assert data["success"] is False
+            template = config_service.get_template("legacy")
+            assert template["subject"] == "Original"
+            assert template["body"] == "Preserved content"
+            assert len(config_service.get_templates()) == 1
 
 
 class TestLogRoutes:
