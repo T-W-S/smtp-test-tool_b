@@ -241,3 +241,65 @@ def test_spf_default_sender(client):
 def test_spf_invalid_sender(client):
     result = client.get("/get_test_data?test_type=spf&sender=invalid").get_json()
     assert not result["success"]
+
+
+@pytest.mark.parametrize("traffic,content,success", [
+    (False, False, True), (True, True, True),
+    (False, True, False), (True, False, False),
+])
+def test_log_preferences(client, app, traffic, content, success):
+    TestSendEmailRoute()._setup_profile(app)
+    with app.app_context():
+        assert config_service.update_settings({
+            "log_smtp_traffic": traffic, "log_message_content": content,
+        })
+    transcript = ["CLIENT: EHLO example.com"]
+    with patch.object(app.extensions["smtp_service"], "send_email",
+                      return_value={"success": success, "error": "Rejected",
+                                    "smtp_log": transcript}):
+        response = client.post("/send_email", data={
+            "profile": "test-profile", "sender": "sender@example.com",
+            "recipients": "recipient@example.com", "subject": "Preferences",
+            "body": "Private message",
+        })
+    assert response.get_json()["success"] is success
+    with app.app_context():
+        entry = config_service.get_logs()[-1]
+        assert entry["smtp_log"] == (transcript if traffic else [])
+        assert entry["body"] == ("Private message" if content else None)
+
+
+@pytest.mark.parametrize("sizes,accepted", [
+    ([400000, 400000], True), ([600000, 600000], False),
+])
+def test_combined_attachment_budget(client, app, sizes, accepted):
+    from io import BytesIO
+    TestSendEmailRoute()._setup_profile(app)
+    with app.app_context():
+        assert config_service.update_settings({"max_attachment_size_mb": 1})
+    with patch.object(app.extensions["smtp_service"], "send_email",
+                      return_value={"success": True}) as send:
+        response = client.post("/send_email", data={
+            "profile": "test-profile", "sender": "sender@example.com",
+            "recipients": "recipient@example.com", "subject": "Combined size",
+            "attachments": [(BytesIO(b"x" * size), f"file{i}.txt")
+                            for i, size in enumerate(sizes)],
+        })
+        assert response.get_json()["success"] is accepted
+        assert send.called is accepted
+
+
+def test_configured_upload_above_old_http_limit(client, app):
+    from io import BytesIO
+    TestSendEmailRoute()._setup_profile(app)
+    with app.app_context():
+        assert config_service.update_settings({"max_attachment_size_mb": 12})
+    with patch.object(app.extensions["smtp_service"], "send_email",
+                      return_value={"success": True}) as send:
+        response = client.post("/send_email", data={
+            "profile": "test-profile", "sender": "sender@example.com",
+            "recipients": "recipient@example.com", "subject": "Large upload",
+            "attachments": (BytesIO(b"x" * (11 * 1024 * 1024)), "large.txt"),
+        })
+        assert response.get_json()["success"] is True
+        send.assert_called_once()
