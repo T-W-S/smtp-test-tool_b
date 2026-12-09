@@ -12,7 +12,8 @@ from smtp_tool.services.smtp_service import EICAR_STRING, SMTPService, _parse_ca
 
 
 def test_parse_ehlo_multiline_bytes():
-    assert _parse_capabilities(b"smtp.example.com\nSIZE 10485760\\nAUTH PLAIN LOGIN") == [
+    response = b"smtp.example.com" + bytes([10]) + b"SIZE 10485760" + bytes([10]) + b"AUTH PLAIN LOGIN"
+    assert _parse_capabilities(response) == [
         "smtp.example.com", "SIZE 10485760", "AUTH PLAIN LOGIN",
     ]
 
@@ -24,7 +25,8 @@ def test_parse_ehlo_list_of_bytes():
 
 
 def test_parse_ehlo_non_utf8():
-    assert _parse_capabilities(b"SMTP\\xff") == ["SMTP\\ufffd"]
+    assert _parse_capabilities(b"SMTP" + bytes([255])) == ["SMTP" + "\uFFFD"]
+
 
 @pytest.fixture()
 def smtp_service():
