@@ -212,3 +212,32 @@ def test_attachment_size_limit(client, app, monkeypatch):
         assert response.get_json()["success"] is False
         assert "size limit" in response.get_json()["message"]
         send.assert_not_called()
+
+
+@pytest.mark.parametrize("preset,body_type", [("plain", "plain"), ("html", "html")])
+def test_standard_presets(client, preset, body_type):
+    result = client.get("/get_test_data", query_string={"test_type": preset, "recipient": "recipient@example.com"}).get_json()
+    assert result["success"]
+    data = result["test_data"]
+    assert data["body_type"] == body_type
+    assert data["subject"]
+    assert data["body"]
+    assert data["recipients"] == ["recipient@example.com"]
+    assert "special_attachment" not in data
+
+
+def test_spf_custom_sender(client):
+    result = client.get("/get_test_data", query_string={"test_type": "spf", "sender": "probe@example.net", "recipient": "recipient@example.com"}).get_json()
+    assert result["success"]
+    assert result["test_data"]["sender"] == "probe@example.net"
+
+
+def test_spf_default_sender(client):
+    result = client.get("/get_test_data?test_type=spf").get_json()
+    assert result["success"]
+    assert result["test_data"]["sender"] == "spf-test@example.com"
+
+
+def test_spf_invalid_sender(client):
+    result = client.get("/get_test_data?test_type=spf&sender=invalid").get_json()
+    assert not result["success"]
