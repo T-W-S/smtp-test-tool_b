@@ -125,11 +125,19 @@ def _create_ssl_context(no_tls_verify: bool) -> ssl.SSLContext:
     return context
 
 
-def _parse_capabilities(response: bytes | str) -> list[str]:
-    """Return EHLO response lines rather than individual byte values."""
-    if isinstance(response, bytes):
-        response = response.decode("utf-8", errors="replace")
-    return [line.strip() for line in response.splitlines() if line.strip()]
+def _parse_capabilities(response: bytes | str | list[bytes | str]) -> list[str]:
+    """Parse smtplib EHLO response bytes, plus line lists used by test doubles."""
+    if isinstance(response, (bytes, str)):
+        chunks = [response]
+    else:
+        chunks = response
+
+    lines: list[str] = []
+    for chunk in chunks:
+        if isinstance(chunk, bytes):
+            chunk = chunk.decode("utf-8", errors="replace")
+        lines.extend(line.strip() for line in chunk.splitlines() if line.strip())
+    return lines
 
 
 class SMTPService:
