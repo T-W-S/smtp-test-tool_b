@@ -198,7 +198,7 @@ def test_diagnostic_failure_guidance(page):
 ])
 def test_save_address_preserves_composition(page, kind, field, button):
     page.goto(URL)
-    page.locator("#profile").select_option(label="Mailpit - Local Inbox")
+    page.locator("#profile").select_option(value="Mailpit - Local Inbox")
     profile = page.locator("#profile").input_value()
     address = f"browser-{kind}@example.net"
     page.locator("#" + field).fill(address)
@@ -219,7 +219,7 @@ def test_save_address_preserves_composition(page, kind, field, button):
 
 def test_spf_preset_submission_and_reset(page):
     page.goto(URL)
-    page.locator("#profile").select_option(label="Mailpit - Local Inbox")
+    page.locator("#profile").select_option(value="Mailpit - Local Inbox")
     page.locator("#sender").fill("probe@example.net")
     page.locator("#recipients").fill("recipient@example.com")
     page.locator("#cc").fill("copy@example.com")
@@ -238,7 +238,7 @@ def test_spf_preset_submission_and_reset(page):
     page.locator("#sendButton").click()
     expect(page.locator("#statusModalTitle")).to_have_text("Accepted by SMTP server")
     page.reload()
-    page.locator("#profile").select_option(label="Mailpit - Local Inbox")
+    page.locator("#profile").select_option(value="Mailpit - Local Inbox")
     page.locator("#sender").fill("probe@example.net")
     page.locator('[data-test="spf"]').click()
     expect(page.locator("#emailForm")).to_have_attribute("data-custom-headers", '{"X-SMTP-Test":"SPF-Test"}')
