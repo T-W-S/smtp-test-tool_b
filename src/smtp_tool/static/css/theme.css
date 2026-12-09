@@ -908,3 +908,17 @@ select.form-select {
 .dashboard-shell #security-form { height: auto; }
 .dashboard-shell section[aria-labelledby="inbox-heading"] { height: auto; }
 .dashboard-shell #security-results .card { margin-bottom: 0; }
+
+/* Desktop sidebar collapse; mobile Bootstrap navigation is unchanged. */
+@media (min-width: 992px) {
+    [data-sidebar="collapsed"] .dashboard-shell { grid-template-columns: 64px minmax(0, 1fr); }
+    [data-sidebar="collapsed"] .dashboard-nav .sidebar-label,
+    [data-sidebar="collapsed"] .dashboard-nav #mailpit-count,
+    [data-sidebar="collapsed"] .dashboard-nav .fa-external-link-alt,
+    [data-sidebar="collapsed"] .dashboard-nav label[for="theme-preference"],
+    [data-sidebar="collapsed"] .dashboard-nav #theme-preference { display: none; }
+    [data-sidebar="collapsed"] .dashboard-nav .nav-link,
+    [data-sidebar="collapsed"] .dashboard-nav .navbar-brand { text-align: center; padding-inline: .25rem; }
+    [data-sidebar="collapsed"] .dashboard-nav i { margin-inline: 0 !important; }
+    [data-sidebar="collapsed"] .dashboard-nav .btn { padding-inline: .25rem; }
+}

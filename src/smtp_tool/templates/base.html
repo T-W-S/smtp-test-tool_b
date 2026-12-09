@@ -6,6 +6,7 @@
     <title>SMTP Testing Tool - {% block title %}Home{% endblock %}</title>
     <script>
         (() => {
+            try { document.documentElement.dataset.sidebar = localStorage.getItem('smtp-sidebar') === 'collapsed' ? 'collapsed' : 'expanded'; } catch {}
             const media = matchMedia('(prefers-color-scheme: dark)');
             let preference = 'dark';
             try { preference = localStorage.getItem('smtp-theme') || 'dark'; } catch {}
@@ -17,6 +18,25 @@
             media.addEventListener('change', apply);
             document.addEventListener('DOMContentLoaded', () => {
                 const select = document.getElementById('theme-preference');
+                const toggle = document.getElementById('sidebar-toggle');
+                function updateSidebar() {
+                    const collapsed = document.documentElement.dataset.sidebar === 'collapsed';
+                    toggle.setAttribute('aria-expanded', String(!collapsed));
+                    toggle.title = collapsed ? 'Expand sidebar' : 'Collapse sidebar';
+                    toggle.setAttribute('aria-label', toggle.title);
+                    toggle.querySelector('i').className = 'fas ' + (collapsed ? 'fa-angle-double-right' : 'fa-angle-double-left');
+                }
+                document.querySelectorAll('.dashboard-nav a').forEach(link => {
+                    const label = link.querySelector('.sidebar-label');
+                    if (label) { link.title = label.textContent; link.setAttribute('aria-label', label.textContent); }
+                });
+                toggle.addEventListener('click', () => {
+                    const state = document.documentElement.dataset.sidebar === 'collapsed' ? 'expanded' : 'collapsed';
+                    document.documentElement.dataset.sidebar = state;
+                    try { localStorage.setItem('smtp-sidebar', state); } catch {}
+                    updateSidebar();
+                });
+                updateSidebar();
                 select.value = preference;
                 select.addEventListener('change', () => {
                     preference = select.value;
@@ -39,8 +59,9 @@
     <nav class="navbar navbar-expand-lg navbar-dark dashboard-nav" aria-label="Main navigation">
         <div class="container-fluid">
             <a class="navbar-brand" href="/">
-                <i class="fas fa-envelope-open-text me-2"></i>SMTP Testing Tool
+                <i class="fas fa-envelope-open-text me-2"></i><span class="sidebar-label">SMTP Testing Tool</span>
             </a>
+            <button id="sidebar-toggle" class="btn btn-outline-secondary btn-sm d-none d-lg-block" type="button" aria-controls="navbarNav" aria-expanded="true" aria-label="Collapse sidebar" title="Collapse sidebar"><i class="fas fa-angle-double-left" aria-hidden="true"></i></button>
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
                 <span class="navbar-toggler-icon"></span>
             </button>
@@ -48,30 +69,30 @@
                 <ul class="navbar-nav me-auto">
                     <li class="nav-item">
                         <a class="nav-link {% if request.path == '/' %}active{% endif %}" href="/">
-                            <i class="fas fa-paper-plane me-1"></i>Send Email
+                            <i class="fas fa-paper-plane me-1"></i><span class="sidebar-label">Send Email</span>
                         </a>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link {% if request.path == '/settings' %}active{% endif %}" href="/settings">
-                            <i class="fas fa-cogs me-1"></i>SMTP Settings
+                            <i class="fas fa-cogs me-1"></i><span class="sidebar-label">SMTP Settings</span>
                         </a>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link {% if request.path == '/templates' %}active{% endif %}" href="/templates">
-                            <i class="fas fa-file-alt me-1"></i>Templates
+                            <i class="fas fa-file-alt me-1"></i><span class="sidebar-label">Templates</span>
                         </a>
                     </li>
 
-                    <li class="nav-item"><a class="nav-link {% if request.path == '/email-security' %}active{% endif %}" href="/email-security"><i class="fas fa-shield-alt me-1"></i>Email Security</a></li>
+                    <li class="nav-item"><a class="nav-link {% if request.path == '/email-security' %}active{% endif %}" href="/email-security"><i class="fas fa-shield-alt me-1"></i><span class="sidebar-label">Email Security</span></a></li>
                     <li class="nav-item">
                         <a class="nav-link {% if request.path == '/logs' %}active{% endif %}" href="/logs">
-                            <i class="fas fa-history me-1"></i>Logs
+                            <i class="fas fa-history me-1"></i><span class="sidebar-label">Logs</span>
                         </a>
                     </li>
                     {% if config.MAILPIT_UI_URL or config.MAILPIT_UI_PORT %}
                     <li class="nav-item">
                         <a class="nav-link" id="mailpit-inbox-link" href="{{ config.MAILPIT_UI_URL or '#' }}" data-mailpit-port="{{ config.MAILPIT_UI_PORT }}" target="_blank" rel="noopener noreferrer">
-                            <i class="fas fa-inbox me-1"></i>Test Inbox <span id="mailpit-count" class="badge text-bg-secondary" aria-live="polite"></span> <i class="fas fa-external-link-alt ms-1"></i>
+                            <i class="fas fa-inbox me-1"></i><span class="sidebar-label">Test Inbox</span> <span id="mailpit-count" class="badge text-bg-secondary" aria-live="polite"></span> <i class="fas fa-external-link-alt ms-1"></i>
                         </a>
                     </li>
                     {% endif %}
@@ -84,7 +105,7 @@
                         <option value="system">System</option>
                     </select>
                     <a href="https://github.com/T-W-S/smtp-test-tool_b" target="_blank" class="btn btn-outline-light btn-sm">
-                        <i class="fab fa-github me-1"></i>GitHub
+                        <i class="fab fa-github me-1"></i><span class="sidebar-label">GitHub</span>
                     </a>
                 </div>
             </div>

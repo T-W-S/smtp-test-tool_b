@@ -92,3 +92,18 @@ def test_neutral_table_headers(page, path):
             const style = getComputedStyle(el);
             return style.backgroundImage === 'none';
         }""")
+
+
+def test_sidebar_collapse_persists(page):
+    page.set_viewport_size({"width": 1440, "height": 900})
+    page.goto(URL)
+    toggle = page.locator("#sidebar-toggle")
+    nav = page.locator(".dashboard-nav")
+    expect(toggle).to_be_visible()
+    toggle.click()
+    expect(toggle).to_have_attribute("aria-expanded", "false")
+    assert nav.bounding_box()["width"] < 90
+    page.get_by_role("link", name="Logs", exact=True).click()
+    expect(toggle).to_have_attribute("aria-expanded", "false")
+    toggle.click()
+    assert nav.bounding_box()["width"] > 200
