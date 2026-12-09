@@ -107,3 +107,67 @@ def test_sidebar_collapse_persists(page):
     expect(toggle).to_have_attribute("aria-expanded", "false")
     toggle.click()
     assert nav.bounding_box()["width"] > 200
+
+
+def test_spf_diagnostic_and_export(page):
+    page.goto(URL + "/email-security")
+    def respond(route):
+        assert route.request.post_data_json == {
+            "ip": "192.0.2.1", "sender": "sender@example.com", "helo": "mail.example.com"
+        }
+        route.fulfill(json={"success": True, "verdict": "pass", "ip": "192.0.2.1",
+                            "source": "independent_dns_evaluation"})
+    page.route("**/api/email-security/spf", respond)
+    form = page.locator('form[data-endpoint="spf"]')
+    form.locator('[name="ip"]').fill("192.0.2.1")
+    form.locator('[name="sender"]').fill("sender@example.com")
+    form.locator('[name="helo"]').fill("mail.example.com")
+    form.locator('[type="submit"]').click()
+    panel = form.locator("..")
+    expect(panel.locator(".auth-output .badge")).to_have_text("PASS")
+    expect(panel.locator(".auth-output")).to_contain_text("192.0.2.1")
+    panel.get_by_text("Technical details (JSON)", exact=True).click()
+    expect(panel.locator("details pre")).to_contain_text("independent_dns_evaluation")
+    with page.expect_download() as download:
+        form.locator(".export-result").click()
+    assert download.value.suggested_filename == "smtp-security-spf.json"
+
+
+def test_combined_analysis_reported_headers_are_inert(page):
+    page.goto(URL + "/email-security")
+    page.route("**/api/email-security/analyze", lambda route: route.fulfill(json={
+        "success": True, "from_domain": "example.com",
+        "spf": None, "dkim": {"status": "unsigned", "signatures": []},
+        "alignment": {"verdict": "indeterminate"},
+        "reported": {"headers": {"Authentication-Results": ["spf=pass <img src=x onerror=alert(1)>"]}}
+    }))
+    form = page.locator('form[data-endpoint="analyze"]')
+    form.locator('[name="message"]').set_input_files({
+        "name": "test.eml", "mimeType": "message/rfc822",
+        "buffer": b"From: sender@example.com\r\n\r\nBody"
+    })
+    form.locator('[type="submit"]').click()
+    panel = form.locator("..")
+    expect(panel.locator(".auth-output")).to_contain_text("INDETERMINATE")
+    expect(panel.locator(".auth-output")).to_contain_text("SPF not evaluated")
+    panel.get_by_text("Reported headers (not independently verified)", exact=True).click()
+    expect(panel.locator(".auth-output")).to_contain_text("<img src=x onerror=alert(1)>")
+    expect(panel.locator(".auth-output img")).to_have_count(0)
+
+
+def test_alignment_simulation_boolean_inputs(page):
+    page.goto(URL + "/email-security")
+    def respond(route):
+        data = route.request.post_data_json
+        assert data["spf_pass"] is True
+        assert data["dkim_pass"] is False
+        assert data["aspf"] == "s"
+        route.fulfill(json={"success": True, "verdict": "fail", "spf_aligned": False})
+    page.route("**/api/email-security/alignment", respond)
+    form = page.locator('form[data-endpoint="alignment"]')
+    form.locator('[name="from_domain"]').fill("example.com")
+    form.locator('[name="spf_domain"]').fill("mail.example.com")
+    form.locator('[name="spf_pass"]').check()
+    form.locator('[name="aspf"]').select_option("s")
+    form.locator('[type="submit"]').click()
+    expect(form.locator("..").locator(".auth-output .badge")).to_have_text("FAIL")
