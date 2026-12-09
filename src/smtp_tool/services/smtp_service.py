@@ -68,8 +68,8 @@ def _capture_smtp_log(
                     payload = ast.literal_eval(payload)
                 except (ValueError, SyntaxError):
                     payload = b""
-            if isinstance(payload, bytes):
-                command = payload.decode("utf-8", errors="replace").rstrip("\r\n")
+            if isinstance(payload, (bytes, str)):
+                command = (payload.decode("utf-8", errors="replace") if isinstance(payload, bytes) else payload).rstrip("\r\n")
                 verb = command.split(" ", 1)[0].upper()
                 if verb in {"EHLO", "HELO", "MAIL", "RCPT", "DATA", "RSET", "NOOP", "QUIT", "STARTTLS"} and "\n" not in command and "\r" not in command:
                     smtp_log.append(f"{stamp} CLIENT: {command}")
@@ -78,6 +78,13 @@ def _capture_smtp_log(
         elif label == "reply:":
             parts = []
             for arg in args[1:]:
+                if isinstance(arg, str) and len(arg) <= 8192:
+                    try:
+                        decoded = ast.literal_eval(arg)
+                        if isinstance(decoded, (bytes, str)):
+                            arg = decoded
+                    except (ValueError, SyntaxError):
+                        pass
                 if isinstance(arg, bytes):
                     parts.append(arg.decode("utf-8", errors="replace").rstrip("\r\n"))
                 else:

@@ -488,3 +488,27 @@ def test_transcript_real_debug_representation():
     assert "CLIENT: quit" in joined
     assert "secret" not in joined
     assert "message content omitted" in joined
+
+
+def test_transcript_actual_smtplib_string_commands():
+    import smtplib
+    from io import BytesIO
+    from smtp_tool.services.smtp_service import _capture_smtp_log
+    smtp = smtplib.SMTP()
+    smtp.sock = MagicMock()
+    smtp.file = BytesIO(b"250 OK\r\n354 Continue\r\n250 Queued\r\n")
+    smtp.set_debuglevel(1)
+    log = []
+    _capture_smtp_log(smtp, log)
+    smtp.putcmd("mail", "FROM:<sender@example.com>")
+    smtp.getreply()
+    smtp.putcmd("data")
+    smtp.getreply()
+    smtp.send(b"MAIL private-body\r\n.\r\n")
+    smtp.getreply()
+    joined = "\n".join(log)
+    assert "CLIENT: mail FROM:<sender@example.com>" in joined
+    assert "SERVER: 250 OK" in joined
+    assert "CLIENT: data" in joined
+    assert "message content omitted" in joined
+    assert "private-body" not in joined
