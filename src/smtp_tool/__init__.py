@@ -59,6 +59,10 @@ def create_app(test_config: dict | None = None) -> Flask:
     if test_config is not None:
         app.config.update(test_config)
 
+    from smtp_tool.services.credentials import load_key
+
+    app.extensions["credential_cipher"] = load_key(Path(config_dir), app.testing)
+
     # Logging -------------------------------------------------------------
     _configure_logging(app)
 
