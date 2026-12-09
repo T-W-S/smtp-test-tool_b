@@ -49,3 +49,7 @@ Thumbs.db
 
 # Temporary
 /tmp/
+
+/backups/
+!.env.example
+.credential-key
