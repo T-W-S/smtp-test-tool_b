@@ -16,3 +16,16 @@ def test_headers_are_reported_not_verified():
     result = inspect_headers(b"From: sender@example.com\r\nAuthentication-Results: mx.example; spf=pass\r\nReceived: from mail.example\r\n\r\nbody")
     assert result["source"] == "untrusted_reported_headers"
     assert result["headers"]["Authentication-Results"] == ["mx.example; spf=pass"]
+
+
+def test_unsigned_message():
+    from smtp_tool.services.auth_diagnostics import verify_dkim
+    assert verify_dkim(b"From: sender@example.com\r\n\r\nBody")["status"] == "unsigned"
+
+
+def test_alignment_modes():
+    from smtp_tool.services.auth_diagnostics import evaluate_alignment
+    assert evaluate_alignment("example.co.uk", "mail.example.co.uk", True, "", False)["verdict"] == "pass"
+    assert evaluate_alignment("example.co.uk", "mail.example.co.uk", True, "", False, aspf="s")["verdict"] == "fail"
+    assert evaluate_alignment("example.co.uk", "example.co.uk", False, "", False)["verdict"] == "fail"
+    assert evaluate_alignment("example.co.uk", "", False, "example.co.uk", True)["verdict"] == "pass"

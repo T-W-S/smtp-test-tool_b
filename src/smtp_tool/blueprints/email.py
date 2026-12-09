@@ -457,3 +457,30 @@ def email_security_headers():
         return jsonify(inspect_headers(upload.stream.read(2 * 1024 * 1024 + 1)))
     except ValueError as exc:
         return jsonify({"success": False, "message": str(exc)}), 400
+
+
+@email_bp.post("/api/email-security/dkim")
+def email_security_dkim():
+    from smtp_tool.services.auth_diagnostics import verify_dkim
+    upload = request.files.get("message")
+    if upload is None:
+        return jsonify({"success": False, "message": "Supply an original EML file"}), 400
+    try:
+        return jsonify(verify_dkim(upload.stream.read(2 * 1024 * 1024 + 1)))
+    except ValueError as exc:
+        return jsonify({"success": False, "message": str(exc)}), 400
+
+
+@email_bp.post("/api/email-security/alignment")
+def email_security_alignment():
+    from smtp_tool.services.auth_diagnostics import evaluate_alignment
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"success": False, "message": "Invalid input"}), 400
+    keys = ("from_domain", "spf_domain", "dkim_domain", "aspf", "adkim")
+    if any(not isinstance(data.get(k, ""), str) for k in keys) or any(type(data.get(k)) is not bool for k in ("spf_pass", "dkim_pass")):
+        return jsonify({"success": False, "message": "Invalid input"}), 400
+    try:
+        return jsonify(evaluate_alignment(data.get("from_domain", ""), data.get("spf_domain", ""), data["spf_pass"], data.get("dkim_domain", ""), data["dkim_pass"], data.get("aspf", "r"), data.get("adkim", "r")))
+    except ValueError as exc:
+        return jsonify({"success": False, "message": str(exc)}), 400

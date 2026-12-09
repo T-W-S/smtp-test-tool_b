@@ -18,6 +18,8 @@ dependencies = [
     "cryptography>=44,<50",
     "dnspython>=2.7,<3",
     "pyspf>=2.0.14,<3",
+    "dkimpy>=1.1.8,<2",
+    "tldextract>=5.1,<6",
 ]
 
 [project.optional-dependencies]
