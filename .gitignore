@@ -53,3 +53,5 @@ Thumbs.db
 /backups/
 !.env.example
 .credential-key
+
+mailpit-data/

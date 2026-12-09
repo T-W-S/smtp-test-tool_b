@@ -132,6 +132,23 @@ def add_profile(profile_data: dict[str, Any]) -> bool:
         return False
 
 
+def init_mailpit_profile() -> None:
+    """Seed a local test profile only when no existing local profile is present."""
+    if Profile.query.filter_by(server="mailpit", port=1025).first() is not None:
+        return
+    if Profile.query.filter_by(name="Mailpit - Local Inbox").first() is not None:
+        return
+    add_profile({
+        "name": "Mailpit - Local Inbox",
+        "server": "mailpit",
+        "port": 1025,
+        "use_tls": False,
+        "use_ssl": False,
+        "username": "",
+        "password": "",
+    })
+
+
 def delete_profile(name: str) -> bool:
     """Delete a profile by name. Returns ``False`` if not found."""
     try:

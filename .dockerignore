@@ -24,3 +24,5 @@ backups/
 **/*.db
 **/*.db-wal
 **/*.db-shm
+
+mailpit-data/

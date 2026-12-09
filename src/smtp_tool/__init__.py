@@ -81,6 +81,8 @@ def create_app(test_config: dict | None = None) -> Flask:
 
         # Seed default templates if the table is empty --------------------
         config_service.init_default_templates()
+        if os.environ.get("MAILPIT_SEED_PROFILE", "").lower() in {"1", "true", "yes"}:
+            config_service.init_mailpit_profile()
 
     # Request cache for duplicate prevention (shared mutable dict) --------
     app.extensions["request_cache"] = {}

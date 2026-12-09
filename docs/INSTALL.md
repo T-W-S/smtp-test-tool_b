@@ -11,14 +11,14 @@ cd /home/capo/docker
 git clone --branch refactor/v2.1 https://github.com/T-W-S/smtp-test-tool_b.git smtp-test-tool
 cd smtp-test-tool
 sudo install -d -m 700 -o 10001 -g 10001 data data/config data/logs
-mkdir -p backups
+mkdir -p backups mailpit-data
 docker compose -f docker-compose.yml -f compose.dev.yml config
 docker compose -f docker-compose.yml -f compose.dev.yml up -d --build
 docker compose -f docker-compose.yml -f compose.dev.yml ps
 curl --fail http://localhost:5001/health_check
 ```
 
-Use http://do175:5001 for the application and http://do175:8025 for Mailpit. Create a profile with server mailpit, port 1025, no TLS and no authentication. Use only synthetic test messages. Mailpit captures messages locally; no relay is configured.
+Use http://do175:5001 for the application and http://do175:8025 for Mailpit. A local Mailpit profile is seeded automatically unless an existing local profile is found. Use only synthetic test messages. Mailpit captures messages locally; no relay is configured.
 
 The development web interfaces are intended for a trusted, restricted LAN only. Application authentication is not yet implemented. Do not expose these ports to the Internet.
 
@@ -26,7 +26,7 @@ The development web interfaces are intended for a trusted, restricted LAN only. 
 
 Mailpit is included in the standard Compose stack. Open **Test Inbox** in the application navigation to launch Mailpit in a separate tab. The SMTP endpoint is internal to Docker (mailpit:1025); the inbox UI is published on port 8025 by default. Set MAILPIT_UI_PORT in the Compose .env file to change the host port, or MAILPIT_UI_URL to a trusted external inbox URL when using a reverse proxy. The default link uses the application's browser hostname and scheme.
 
-Mailpit messages are currently disposable; recreating its container may clear the inbox. No outbound relay is configured. Restrict inbox access to trusted users because captured messages may contain sensitive content.
+Mailpit stores its database in ./mailpit-data and retains up to 500 messages. The directory must exist and be writable by the Mailpit container. The automatic profile seed does not overwrite existing profiles; a deleted default profile may be recreated at startup. No outbound relay is configured. Restrict inbox access to trusted users because captured messages may contain sensitive content.
 
 ## Persistent storage
 

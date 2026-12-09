@@ -18,6 +18,7 @@ services:
       - SMTP_LOG_DIR=/data/logs
       - PYTHONUNBUFFERED=1
       - LOG_LEVEL=INFO
+      - MAILPIT_SEED_PROFILE=true
       - MAILPIT_UI_PORT=${MAILPIT_UI_PORT:-8025}
       - MAILPIT_UI_URL=${MAILPIT_UI_URL:-}
     networks:
@@ -32,6 +33,15 @@ services:
   mailpit:
     image: axllent/mailpit:v1.27
     restart: unless-stopped
+    environment:
+      MP_DATABASE: /mailpit/mailpit.db
+      MP_MAX_MESSAGES: 500
+    volumes:
+      - type: bind
+        source: ./mailpit-data
+        target: /mailpit
+        bind:
+          create_host_path: false
     ports:
       - "${MAILPIT_UI_PORT:-8025}:8025"
     networks:
