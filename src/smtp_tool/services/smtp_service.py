@@ -18,6 +18,7 @@ from reportlab.pdfgen import canvas
 
 logger = logging.getLogger(__name__)
 
+DEFAULT_SMTP_TIMEOUT = 30
 DEFAULT_SMTP_PORT = 25
 DEFAULT_SSL_PORT = 465
 DEFAULT_SUBMISSION_PORT = 587
@@ -227,9 +228,9 @@ class SMTPService:
 
             if use_ssl:
                 context = _create_ssl_context(no_tls_verify)
-                smtp = smtplib.SMTP_SSL(server, port, local_hostname=hostname, context=context)
+                smtp = smtplib.SMTP_SSL(server, port, local_hostname=hostname, context=context, timeout=DEFAULT_SMTP_TIMEOUT)
             else:
-                smtp = smtplib.SMTP(server, port, local_hostname=hostname)
+                smtp = smtplib.SMTP(server, port, local_hostname=hostname, timeout=DEFAULT_SMTP_TIMEOUT)
 
             with smtp:
                 if use_ssl:
@@ -321,9 +322,9 @@ class SMTPService:
         try:
             if use_ssl:
                 context = _create_ssl_context(no_tls_verify)
-                smtp = smtplib.SMTP_SSL(server, port, local_hostname=hostname, context=context)
+                smtp = smtplib.SMTP_SSL(server, port, local_hostname=hostname, context=context, timeout=DEFAULT_SMTP_TIMEOUT)
             else:
-                smtp = smtplib.SMTP(server, port, local_hostname=hostname)
+                smtp = smtplib.SMTP(server, port, local_hostname=hostname, timeout=DEFAULT_SMTP_TIMEOUT)
 
             with smtp:
                 smtp.set_debuglevel(1)
