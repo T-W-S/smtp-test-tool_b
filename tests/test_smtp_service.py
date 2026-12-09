@@ -467,3 +467,24 @@ def test_tls_diagnostics_verification_mode(bypass):
     assert any(("DISABLED" if bypass else "Enabled") in line for line in log)
     assert any("TLSv1.3" in line for line in log)
     assert any("metadata unavailable" in line for line in log)
+
+
+def test_transcript_real_debug_representation():
+    from smtp_tool.services.smtp_service import _capture_smtp_log
+    smtp = MagicMock()
+    log = []
+    _capture_smtp_log(smtp, log)
+    debug = smtp._print_debug
+    debug("send:", repr(b"ehlo client.example.com\r\n"))
+    debug("reply:", b"250 OK\r\n")
+    debug("send:", repr(b"AUTH PLAIN secret\r\n"))
+    debug("send:", repr(b"data\r\n"))
+    debug("reply: retcode (354); Msg: b'Go ahead'")
+    debug("send:", repr(b"MAIL secret-body\r\n"))
+    debug("send:", repr(b"quit\r\n"))
+    joined = "\n".join(log)
+    assert "CLIENT: ehlo client.example.com" in joined
+    assert "SERVER: 250 OK" in joined
+    assert "CLIENT: quit" in joined
+    assert "secret" not in joined
+    assert "message content omitted" in joined

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import ast
 import logging
 import mimetypes
 import smtplib
@@ -47,23 +48,44 @@ def _capture_smtp_log(
     smtp_log: list[str],
     prefix: str = "",
 ) -> None:
+    started = time.monotonic()
+    awaiting_data = False
+
     def custom_debug(*args: object) -> None:
-        # Only log recognised SMTP commands, never arbitrary outgoing bytes.
-        # In particular, DATA bodies and AUTH challenge responses are private.
+        nonlocal awaiting_data
         if not args:
             return
         label = str(args[0])
+        stamp = f"{prefix}[+{(time.monotonic() - started)*1000:.1f} ms]"
         if label == "send:":
             payload = args[1] if len(args) > 1 else b""
+            if awaiting_data:
+                awaiting_data = False
+                smtp_log.append(f"{stamp} CLIENT: [message content omitted]")
+                return
+            if isinstance(payload, str) and len(payload) <= 8192:
+                try:
+                    payload = ast.literal_eval(payload)
+                except (ValueError, SyntaxError):
+                    payload = b""
             if isinstance(payload, bytes):
                 command = payload.decode("utf-8", errors="replace").rstrip("\r\n")
                 verb = command.split(" ", 1)[0].upper()
                 if verb in {"EHLO", "HELO", "MAIL", "RCPT", "DATA", "RSET", "NOOP", "QUIT", "STARTTLS"} and "\n" not in command and "\r" not in command:
-                    smtp_log.append(f"{prefix}send: {command}")
+                    smtp_log.append(f"{stamp} CLIENT: {command}")
                     return
-            smtp_log.append(f"{prefix}send: [redacted]")
+            smtp_log.append(f"{stamp} CLIENT: [redacted]")
         elif label == "reply:":
-            smtp_log.append(f"{prefix}reply: " + " ".join(str(arg) for arg in args[1:]))
+            parts = []
+            for arg in args[1:]:
+                if isinstance(arg, bytes):
+                    parts.append(arg.decode("utf-8", errors="replace").rstrip("\r\n"))
+                else:
+                    parts.append(str(arg))
+            smtp_log.append(f"{stamp} SERVER: " + " ".join(parts))
+        elif label.startswith("reply: retcode ("):
+            # smtplib emits this summary after the individual reply lines.
+            awaiting_data = label.startswith("reply: retcode (354)")
 
     smtp_instance._print_debug = custom_debug  # type: ignore[attr-defined]
 
