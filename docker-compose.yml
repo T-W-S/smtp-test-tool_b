@@ -34,13 +34,14 @@ services:
   mailpit:
     image: axllent/mailpit:v1.27
     restart: unless-stopped
+    user: "10001:10001"
     environment:
-      MP_DATABASE: /mailpit/mailpit.db
+      MP_DATABASE: /data/mailpit.db
       MP_MAX_MESSAGES: 500
     volumes:
       - type: bind
         source: ./mailpit-data
-        target: /mailpit
+        target: /data
         bind:
           create_host_path: false
     ports:

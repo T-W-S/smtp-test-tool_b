@@ -82,7 +82,8 @@ jobs:
       - name: Prepare bind mounts
         run: |
           sudo install -d -m 700 -o 10001 -g 10001 data data/config data/logs
-          mkdir -p mailpit-data
+          sudo install -d -m 700 -o 10001 -g 10001 mailpit-data
+          docker compose -f docker-compose.yml -f compose.dev.yml config --quiet
       - name: Start Compose stack
         run: docker compose -f docker-compose.yml -f compose.dev.yml up -d --build
       - name: Verify SMTP delivery and inbox API
