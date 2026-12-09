@@ -40,7 +40,7 @@ email_bp = Blueprint("email", __name__)
 @email_bp.route("/")
 def index():
     """Render the main page for sending emails."""
-    smtp_profiles = config_service.get_profiles()
+    smtp_profiles = config_service.get_profiles(include_passwords=False)
     email_templates = config_service.get_templates()
     settings = config_service.get_settings()
 

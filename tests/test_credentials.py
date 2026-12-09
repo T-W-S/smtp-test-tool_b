@@ -20,3 +20,16 @@ def test_key_persists(tmp_path, monkeypatch):
     second = load_key(tmp_path)
     assert second.decrypt(first.encrypt(b"test")) == b"test"
     assert (tmp_path / ".credential-key").stat().st_mode & 0o777 == 0o600
+
+
+def test_profile_edit_preserves_password(app):
+    from smtp_tool.services import config_service
+    with app.app_context():
+        data = dict(name="edit-test", server="localhost", port=25,
+                    use_tls=False, use_ssl=False, username="user", password="secret")
+        assert config_service.add_profile(data)
+        assert config_service.add_profile(dict(data, password="", port=587))
+        assert config_service.get_profile("edit-test")["password"] == "secret"
+        assert "password" not in config_service.get_profiles(include_passwords=False)["edit-test"]
+        assert config_service.add_profile(dict(data, username="", password=""))
+        assert config_service.get_profile("edit-test")["password"] == ""

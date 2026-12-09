@@ -53,7 +53,7 @@ _DEFAULT_SETTINGS: dict[str, Any] = {
 # ========================================================================
 
 
-def get_profiles() -> dict[str, dict[str, Any]]:
+def get_profiles(include_passwords: bool = True) -> dict[str, dict[str, Any]]:
     """Return all profiles as a dict keyed by profile name."""
     try:
         profiles: list[Profile] = Profile.query.all()
@@ -65,7 +65,7 @@ def get_profiles() -> dict[str, dict[str, Any]]:
                 "use_ssl": p.use_ssl,
                 "no_tls_verify": p.no_tls_verify,
                 "username": p.username,
-                "password": p.password,
+                **({"password": p.password} if include_passwords else {}),
             }
             for p in profiles
         }
@@ -106,8 +106,9 @@ def add_profile(profile_data: dict[str, Any]) -> bool:
             existing.use_tls = profile_data["use_tls"]
             existing.use_ssl = profile_data["use_ssl"]
             existing.no_tls_verify = profile_data.get("no_tls_verify", False)
+            if not profile_data["username"] or profile_data["password"] or existing.username != profile_data["username"]:
+                existing.password = profile_data["password"]
             existing.username = profile_data["username"]
-            existing.password = profile_data["password"]
             existing.updated_at = datetime.now(UTC)
         else:
             profile = Profile(

@@ -29,7 +29,7 @@ settings_bp = Blueprint("settings_bp", __name__)
 @settings_bp.route("/settings")
 def settings_page():
     """Render the settings page for managing SMTP profiles."""
-    smtp_profiles = config_service.get_profiles()
+    smtp_profiles = config_service.get_profiles(include_passwords=False)
     return render_template("settings.html", smtp_profiles=smtp_profiles)
 
 
