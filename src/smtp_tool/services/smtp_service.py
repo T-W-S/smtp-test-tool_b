@@ -24,14 +24,6 @@ DEFAULT_SUBMISSION_PORT = 587
 
 EICAR_STRING = "X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*"
 
-# Prefixes used by smtplib's debug output that we clean up for readability
-_DEBUG_PREFIX_MAP = {
-    "send: b'": (8, "send: "),
-    "reply: b'": (9, "reply: "),
-    "data: b'": (8, "data: "),
-}
-
-
 def _setup_file_logging() -> None:
     log_dir = Path(
         __import__("os").environ.get("SMTP_LOG_DIR", ".")
@@ -54,22 +46,36 @@ def _capture_smtp_log(
     smtp_log: list[str],
     prefix: str = "",
 ) -> None:
-    original_debug = smtp_instance._print_debug
-
-    def custom_debug(self: object, *args: object) -> object:
-        message = " ".join(str(a) for a in args)
-
-        for marker, (strip_len, replacement) in _DEBUG_PREFIX_MAP.items():
-            if message.startswith(marker) and message.endswith("'"):
-                content = message[strip_len:-1]
-                content = content.replace("\\r\\n", "\n").replace("\\n", "\n")
-                message = f"{replacement}{content}"
-                break
-
-        smtp_log.append(f"{prefix}{message}")
-        return original_debug(self, *args)
+    def custom_debug(*args: object) -> None:
+        # Only log recognised SMTP commands, never arbitrary outgoing bytes.
+        # In particular, DATA bodies and AUTH challenge responses are private.
+        if not args:
+            return
+        label = str(args[0])
+        if label == "send:":
+            payload = args[1] if len(args) > 1 else b""
+            if isinstance(payload, bytes):
+                command = payload.decode("utf-8", errors="replace").rstrip("\r\n")
+                verb = command.split(" ", 1)[0].upper()
+                if verb in {"EHLO", "HELO", "MAIL", "RCPT", "DATA", "RSET", "NOOP", "QUIT", "STARTTLS"} and "\n" not in command and "\r" not in command:
+                    smtp_log.append(f"{prefix}send: {command}")
+                    return
+            smtp_log.append(f"{prefix}send: [redacted]")
+        elif label == "reply:":
+            smtp_log.append(f"{prefix}reply: " + " ".join(str(arg) for arg in args[1:]))
 
     smtp_instance._print_debug = custom_debug  # type: ignore[attr-defined]
+
+
+def _login_private(smtp: smtplib.SMTP, username: str, password: str) -> None:
+    # Suppress both client and server AUTH exchanges, including challenges.
+    smtp.set_debuglevel(0)
+    try:
+        smtp.login(username, password)
+    except smtplib.SMTPAuthenticationError as exc:
+        raise smtplib.SMTPAuthenticationError(exc.smtp_code, b"Authentication failed") from None
+    finally:
+        smtp.set_debuglevel(1)
 
 
 def _extract_tls_info(
@@ -267,9 +273,9 @@ class SMTPService:
                         auth_methods = smtp.esmtp_features["auth"]
                         smtp_log.append("Authentication Info:")
                         smtp_log.append(f"  - Methods Available: {auth_methods}")
-                        smtp_log.append(f"  - Using: {username}")
+                        smtp_log.append("  - Credentials: [redacted]")
 
-                    smtp.login(username, password)
+                    _login_private(smtp, username, password)
                     smtp_log.append("  - Status: Authentication successful")
 
                 all_recipients = recipients + cc + bcc
@@ -343,7 +349,7 @@ class SMTPService:
                         server_info = smtp.ehlo()
 
                 if username and password:
-                    smtp.login(username, password)
+                    _login_private(smtp, username, password)
 
                 capabilities: list[str] = []
                 if hasattr(server_info, "__getitem__") and len(server_info) > 1:
