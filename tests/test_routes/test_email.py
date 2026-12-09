@@ -171,11 +171,11 @@ class TestGetTestData:
     """Test GET /get_test_data."""
 
     def test_get_test_data_spf(self, client):
-        response = client.get("/get_test_data?test_type=spf&recipient=test@example.com")
+        response = client.get("/get_test_data?test_type=spf&recipient=test@example.com&sender=spf-test@example.com")
         assert response.status_code == 200
         data = response.get_json()
         assert data["success"] is True
-        assert data["test_data"]["sender"] == "spf-test@gmail.com"
+        assert data["test_data"]["sender"] == "spf-test@example.com"
 
     def test_get_test_data_eicar(self, client):
         response = client.get("/get_test_data?test_type=eicar")

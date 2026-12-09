@@ -449,27 +449,12 @@ class SMTPService:
         buffer.seek(0)
         return filename, buffer.getvalue()
 
-    def create_spf_test_email(self, recipient: str) -> dict[str, object]:
+    def create_spf_test_email(self, recipient: str, sender: str = "spf-test@example.com") -> dict[str, object]:
         return {
-            "sender": "spf-test@gmail.com",
+            "sender": sender,
             "recipients": [recipient],
             "subject": "SPF Test Email",
-            "body": (
-                "This is a test email specifically for checking SPF validation.\n"
-                "\n"
-                "The From: address claims to be from gmail.com, but this email was not sent "
-                "from Google's servers.\n"
-                "This should cause SPF (Sender Policy Framework) to fail because:\n"
-                "- Gmail has SPF records published in DNS\n"
-                "- This mail server is not authorized to send from gmail.com\n"
-                "- The receiving server should detect this SPF failure\n"
-                "\n"
-                "This test is useful for confirming that SPF checks are working properly "
-                "on the receiving mail server.\n"
-            ),
+            "body": "SPF test message. Inspect the receiving server's Authentication-Results. SPF depends on the connecting IP and envelope sender domain; no outcome is assumed.",
             "body_type": "plain",
-            "custom_headers": {
-                "X-SMTP-Test": "SPF-Test",
-                "X-SPF-Test": "This email should fail SPF validation",
-            },
+            "custom_headers": {"X-SMTP-Test": "SPF-Test"},
         }

@@ -411,7 +411,7 @@ class TestAttachmentHelpers:
 
     def test_create_spf_test_email(self, smtp_service):
         result = smtp_service.create_spf_test_email("target@example.com")
-        assert result["sender"] == "spf-test@gmail.com"
+        assert result["sender"] == "spf-test@example.com"
         assert result["recipients"] == ["target@example.com"]
         assert result["subject"] == "SPF Test Email"
         assert result["body_type"] == "plain"

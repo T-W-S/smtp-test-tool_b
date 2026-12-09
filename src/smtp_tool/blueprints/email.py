@@ -400,7 +400,9 @@ def get_test_data():
             )
 
         elif test_type == "spf":
-            spf_test = smtp_service.create_spf_test_email(recipient)
+            sender = request.args.get("sender") or default_sender or "spf-test@example.com"
+            validate_email(sender)
+            spf_test = smtp_service.create_spf_test_email(recipient, sender)
             test_data.update(spf_test)
 
         else:
@@ -413,3 +415,12 @@ def get_test_data():
     except Exception as e:
         logger.exception("Error getting test data")
         return jsonify({"success": False, "message": f"An error occurred: {e}"})
+
+
+@email_bp.get("/api/email-security/dns")
+def email_security_dns():
+    from smtp_tool.services.dns_diagnostics import lookup_security
+    try:
+        return jsonify(lookup_security(request.args.get("type", ""), request.args.get("domain", ""), request.args.get("selector", "")))
+    except ValueError as exc:
+        return jsonify({"success": False, "message": str(exc)}), 400

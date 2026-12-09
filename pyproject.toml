@@ -16,6 +16,7 @@ dependencies = [
     "gunicorn>=22.0,<24",
     "reportlab>=4.0,<5",
     "cryptography>=44,<50",
+    "dnspython>=2.7,<3",
 ]
 
 [project.optional-dependencies]
