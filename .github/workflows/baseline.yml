@@ -125,6 +125,15 @@ jobs:
           def get(url):
               with urllib.request.urlopen(url, timeout=10) as response:
                   return json.load(response)
+          settings = {
+              "send_hostname": "ci-probe.example.net",
+              "default_sender": "spf-probe@example.net",
+              "log_level": "DEBUG", "log_retention_days": "30",
+              "log_smtp_traffic": "on", "max_attachment_size_mb": "10",
+          }
+          with urllib.request.urlopen(base + "/update_settings",
+                  data=urllib.parse.urlencode(settings).encode(), timeout=10) as response:
+              assert response.status == 200
           sender = "spf-probe@example.net"
           recipient = "spf-recipient@example.com"
           preset = get(base + "/get_test_data?" + urllib.parse.urlencode({
@@ -160,6 +169,7 @@ jobs:
               row = db.execute("SELECT smtp_log, body FROM log_entries WHERE subject = ?", ("SPF Test Email",)).fetchone()
           assert row, "SPF history missing"
           transcript = "\n".join(json.loads(row[0])).lower()
+          assert "client: ehlo ci-probe.example.net" in transcript, transcript
           assert "client: mail from:<spf-probe@example.net>" in transcript, transcript
           assert "client: rcpt to:<spf-recipient@example.com>" in transcript, transcript
           assert "server: 250" in transcript, transcript
