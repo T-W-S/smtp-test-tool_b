@@ -41,7 +41,6 @@ email_bp = Blueprint("email", __name__)
 def index():
     """Render the main page for sending emails."""
     smtp_profiles = config_service.get_profiles(include_passwords=False)
-    email_templates = config_service.get_templates()
     settings = config_service.get_settings()
 
     saved_senders = settings.get("saved_senders", [])
@@ -51,7 +50,6 @@ def index():
     return render_template(
         "index.html",
         smtp_profiles=smtp_profiles,
-        email_templates=email_templates,
         saved_senders=saved_senders,
         saved_recipients=saved_recipients,
         default_sender=default_sender,
@@ -183,7 +181,9 @@ def send_email():
                 logger.exception("Failed to create special attachment: %s", e)
                 return jsonify({"success": False, "message": "Failed to create special attachment"})
 
-        # Enforce the per-file limit for uploaded and generated attachments.
+        # Enforce the combined allowance for uploaded and generated attachments.
+        if sum(Path(path).stat().st_size for path in attachments) > attachment_limit:
+            return jsonify({"success": False, "message": "Attachment exceeds configured size limit"})
         for attachment in attachments:
             if Path(attachment).stat().st_size > attachment_limit:
                 return jsonify({"success": False, "message": "Attachment exceeds configured size limit"})

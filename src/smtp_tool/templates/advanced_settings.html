@@ -52,7 +52,7 @@
                                 <label for="max_attachment_size_mb" class="form-label">Max Attachment Size (MB):</label>
                                 <input type="number" class="form-control" id="max_attachment_size_mb" name="max_attachment_size_mb"
                                     value="{{ settings.max_attachment_size_mb }}" min="1" max="100">
-                                <small class="form-text text-muted">Maximum size per attachment. The separate 10 MB HTTP request limit still applies.</small>
+                                <small class="form-text text-muted">Maximum combined attachment size. Email uploads allow an additional 2 MB for message fields and multipart overhead.</small>
                             </div>
                         </div>
                         <div class="col-md-6">

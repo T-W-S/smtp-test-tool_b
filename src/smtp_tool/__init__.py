@@ -15,7 +15,7 @@ from urllib.request import urlopen
 from datetime import datetime
 from pathlib import Path
 
-from flask import Flask, jsonify
+from flask import Flask, jsonify, request
 
 from smtp_tool.models import db
 
@@ -88,11 +88,16 @@ def create_app(test_config: dict | None = None) -> Flask:
 
     @app.before_request
     def refresh_runtime_settings():
-        if app.testing:
-            return
         from smtp_tool.services.config_service import get_settings
-        level = get_settings().get("log_level", "INFO")
-        apply_log_level(level)
+        if request.endpoint == "email.send_email":
+            limit = max(1, min(100, int(get_settings().get("max_attachment_size_mb", 10))))
+            request.max_content_length = (limit + 2) * 1024 * 1024
+        if not app.testing:
+            apply_log_level(get_settings().get("log_level", "INFO"))
+
+    @app.errorhandler(413)
+    def request_too_large(error):
+        return jsonify({"success": False, "message": "Upload exceeds the request size limit"}), 413
 
     # Request cache for duplicate prevention (shared mutable dict) --------
     app.extensions["request_cache"] = {}
