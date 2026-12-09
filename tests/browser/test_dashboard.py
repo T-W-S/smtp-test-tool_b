@@ -171,3 +171,22 @@ def test_alignment_simulation_boolean_inputs(page):
     form.locator('[name="aspf"]').select_option("s")
     form.locator('[type="submit"]').click()
     expect(form.locator("..").locator(".auth-output .badge")).to_have_text("FAIL")
+
+
+def test_diagnostic_failure_guidance(page):
+    page.goto(URL + "/email-security")
+    page.route("**/api/email-security/spf", lambda route: route.fulfill(json={
+        "success": True, "verdict": "fail", "ip": "192.0.2.1"
+    }))
+    form = page.locator('form[data-endpoint="spf"]')
+    form.locator('[name="ip"]').fill("192.0.2.1")
+    form.locator('[name="sender"]').fill("sender@example.com")
+    form.locator('[name="helo"]').fill("mail.example.com")
+    form.locator('[type="submit"]').click()
+    panel = form.locator("..")
+    help_panel = panel.locator(".diagnostic-help")
+    expect(help_panel).to_have_count(1)
+    help_panel.locator("summary").click()
+    expect(help_panel).to_contain_text("not authorized")
+    expect(help_panel).to_contain_text("Suggested action")
+    expect(help_panel.locator("a")).to_have_attribute("href", "https://www.rfc-editor.org/rfc/rfc7208")

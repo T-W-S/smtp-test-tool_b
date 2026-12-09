@@ -54,6 +54,7 @@ document.getElementById('security-form').addEventListener('submit', async (event
                 }
                 for (const record of data.records || []) details.push(record);
                 output.textContent = details.join('\n\n');
+                appendDiagnosticHelp(card, type, data.status);
             } catch {
                 output.textContent = 'Lookup unavailable.';
             }
@@ -62,7 +63,59 @@ document.getElementById('security-form').addEventListener('submit', async (event
         button.disabled = false;
     }
 });
-function renderAuthResult(output, result) {
+function appendDiagnosticHelp(parent, mechanism, verdict) {
+    const common = {
+        temperror: ['A temporary authentication lookup error occurred.', 'Check resolver connectivity and retry.'],
+        dns_error: ['DNS lookup could not be completed.', 'Check DNS connectivity and authoritative server availability, then retry.'],
+        permerror: ['The published authentication configuration could not be evaluated.', 'Check record syntax, duplicate records and mechanism limits.'],
+        indeterminate: ['There is insufficient reliable evidence for a definitive verdict.', 'Supply original SMTP identities, check DNS policy availability and inspect individual signature results.'],
+        'not evaluated': ['Independent SPF evaluation was not performed.', 'Supply the original sending IP, envelope sender and HELO identity.'],
+        multiple: ['Multiple candidate records were returned.', 'Check the authoritative DNS zone and remove conflicting authentication records.']
+    };
+    const guidance = {
+        spf: {
+            fail: ['The supplied sending IP is not authorized by the evaluated SPF policy.', 'Confirm the original envelope domain and IP. If the sender is legitimate, authorize its sending service in the existing SPF record.'],
+            softfail: ['The policy indicates the sending IP is probably unauthorized.', 'Verify the sending IP and legitimate service includes before changing the SPF policy.'],
+            neutral: ['The SPF policy makes no assertion about this sending IP.', 'Review the intended authorization mechanisms and final qualifier.'],
+            none: ['No applicable SPF policy was found.', 'Check the envelope domain and publish one valid SPF TXT record if it sends mail.'],
+            missing: ['No SPF record was found at the queried name.', 'Confirm the envelope domain and publish one SPF TXT record covering legitimate senders.'],
+            permerror: ['SPF evaluation encountered a permanent policy error.', 'Check for duplicate SPF records, syntax errors and the ten DNS-querying-term limit.']
+        },
+        dkim: {
+            fail: ['The signature did not verify against the message and DNS key.', 'Check the original EML, selector, public key and any gateway changes to signed content.'],
+            invalid_signature: ['Signature validation failed; the exact cause may vary.', 'Check for a changed body or signed headers, malformed signature, expired signature or mismatched DNS key. Use the original unmodified EML.'],
+            unsigned: ['No DKIM signature was found.', 'Enable DKIM signing on the sending service and confirm the selector is published.'],
+            missing: ['No DKIM TXT record was found for this selector.', 'Confirm the selector and signing domain, then publish the matching public key.'],
+            revoked: ['The published DKIM key has an empty public-key value.', 'If signing is still intended, rotate to a valid selector and matching key.']
+        },
+        dmarc: {
+            fail: ['No successfully authenticated SPF or DKIM identity aligned with the From domain.', 'Check the individual authentication results and align the legitimate envelope or DKIM signing domain with From. Do not weaken policy simply to obtain a pass.'],
+            missing: ['No DMARC record was found at the queried name.', 'Check the organizational domain policy before concluding DMARC is absent. Publish a valid policy if needed.'],
+            invalid_policy: ['The published DMARC policy is invalid or unsupported.', 'Check the DMARC version, policy and alignment tags against the specification.']
+        }
+    };
+    const advice = guidance[mechanism]?.[verdict] || common[verdict];
+    if (!advice) return;
+    const details = document.createElement('details');
+    details.className = 'diagnostic-help small border rounded p-2 my-2';
+    const summary = document.createElement('summary');
+    summary.className = 'text-body';
+    summary.textContent = 'ⓘ Why this result? / Potential fix';
+    const meaning = document.createElement('p');
+    meaning.className = 'mt-2 mb-1';
+    meaning.textContent = advice[0];
+    const fix = document.createElement('p');
+    fix.className = 'mb-1';
+    fix.textContent = 'Suggested action: ' + advice[1];
+    const link = document.createElement('a');
+    link.href = {spf:'https://www.rfc-editor.org/rfc/rfc7208',dkim:'https://www.rfc-editor.org/rfc/rfc6376',dmarc:'https://www.rfc-editor.org/rfc/rfc7489'}[mechanism] || 'https://www.rfc-editor.org/rfc/rfc8601';
+    link.textContent = 'Technical reference';
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    details.append(summary, meaning, fix, link);
+    parent.append(details);
+}
+function renderAuthResult(output, result, endpoint) {
     output.replaceChildren();
     function section(title, data) {
         const card = document.createElement('section');
@@ -78,6 +131,8 @@ function renderAuthResult(output, result) {
             badge.className = 'badge text-bg-' + tone + ' mb-2';
             badge.textContent = String(verdict).toUpperCase();
             card.append(badge);
+            const mechanism = title.includes('DKIM') ? 'dkim' : title.includes('SPF') ? 'spf' : title.includes('DMARC') ? 'dmarc' : ({alignment:'dmarc',spf:'spf',dkim:'dkim'}[endpoint] || '');
+            appendDiagnosticHelp(card, mechanism, verdict);
         }
         const dl = document.createElement('dl');
         dl.className = 'row mb-0 small';
@@ -163,7 +218,7 @@ document.querySelectorAll('.auth-form').forEach(form => {
             }
             const response = await fetch('/api/email-security/' + form.dataset.endpoint, options);
             result = await response.json();
-            renderAuthResult(output, result);
+            renderAuthResult(output, result, form.dataset.endpoint);
             exportButton.disabled = !response.ok || !result.success;
         } catch (error) {
             output.textContent = 'Check unavailable: ' + error.message;
