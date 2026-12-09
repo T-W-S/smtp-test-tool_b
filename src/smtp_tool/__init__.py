@@ -10,6 +10,7 @@ import json
 import logging
 import logging.handlers
 import os
+import secrets
 from datetime import datetime
 from pathlib import Path
 
@@ -46,9 +47,10 @@ def create_app(test_config: dict | None = None) -> Flask:
     )
 
     # Core config ---------------------------------------------------------
-    app.config["SECRET_KEY"] = os.environ.get(
-        "SESSION_SECRET", "default-secret-key-for-development"
-    )
+    app.config["SECRET_KEY"] = os.environ.get("SESSION_SECRET") or secrets.token_hex(32)
+    app.config["SESSION_COOKIE_HTTPONLY"] = True
+    app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+    app.config["SESSION_COOKIE_SECURE"] = os.environ.get("SESSION_COOKIE_SECURE", "").lower() in {"1", "true", "yes"}
     app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024  # 10 MB
     app.config["SQLALCHEMY_DATABASE_URI"] = db_uri
     app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
