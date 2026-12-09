@@ -484,3 +484,17 @@ def email_security_alignment():
         return jsonify(evaluate_alignment(data.get("from_domain", ""), data.get("spf_domain", ""), data["spf_pass"], data.get("dkim_domain", ""), data["dkim_pass"], data.get("aspf", "r"), data.get("adkim", "r")))
     except ValueError as exc:
         return jsonify({"success": False, "message": str(exc)}), 400
+
+
+@email_bp.post("/api/email-security/analyze")
+def email_security_analyze():
+    from smtp_tool.services.auth_diagnostics import analyze_message
+    upload = request.files.get("message")
+    if upload is None:
+        return jsonify({"success": False, "message": "Supply an original EML file"}), 400
+    try:
+        return jsonify(analyze_message(upload.stream.read(2 * 1024 * 1024 + 1),
+                                       request.form.get("ip", ""), request.form.get("sender", ""),
+                                       request.form.get("helo", "")))
+    except ValueError as exc:
+        return jsonify({"success": False, "message": str(exc)}), 400

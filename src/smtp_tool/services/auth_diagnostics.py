@@ -95,3 +95,39 @@ def evaluate_alignment(from_domain: str, spf_domain: str, spf_pass: bool,
             "spf_aligned": spf_aligned, "dkim_aligned": dkim_aligned,
             "verdict": "pass" if (spf_pass and spf_aligned) or (dkim_pass and dkim_aligned) else "fail",
             "aspf": aspf, "adkim": adkim}
+
+
+def analyze_message(raw: bytes, ip: str = "", sender: str = "", helo: str = "") -> dict:
+    """Compare current DNS checks with reported headers; never infer SMTP identity."""
+    import tldextract
+    from smtp_tool.services.dns_diagnostics import lookup_security
+    reported = inspect_headers(raw)
+    message = BytesParser(policy=policy.default).parsebytes(raw, headersonly=True)
+    from_headers = message.get_all("From", [])
+    if len(from_headers) != 1 or len(from_headers[0].addresses) != 1:
+        raise ValueError("A single From mailbox is required")
+    domain = from_headers[0].addresses[0].domain.lower()
+    if not domain:
+        raise ValueError("From mailbox must have a domain")
+    extract = tldextract.TLDExtract(suffix_list_urls=(), cache_dir=None, include_psl_private_domains=True)
+    org = extract(domain).top_domain_under_public_suffix
+    record = lookup_security("dmarc", domain)
+    if record["status"] == "missing" and org and org != domain:
+        record = lookup_security("dmarc", org)
+    signatures = verify_dkim(raw)
+    spf_result = evaluate_spf(ip, sender, helo) if ip else None
+    spf_domain = sender.rsplit("@", 1)[-1] if sender else helo
+    alignment = {"verdict": "indeterminate"}
+    if record["status"] == "found":
+        modes = {"aspf": record["spf_alignment"], "adkim": record["dkim_alignment"]}
+        checks = [evaluate_alignment(domain, spf_domain, bool(spf_result and spf_result["verdict"] == "pass"),
+                                     sig["domain"] or "", sig["verdict"] == "pass", **modes)
+                  for sig in signatures["signatures"]]
+        if not checks:
+            checks = [evaluate_alignment(domain, spf_domain, bool(spf_result and spf_result["verdict"] == "pass"), "", False, **modes)]
+        passed = any(check["verdict"] == "pass" for check in checks)
+        uncertain = spf_result is None or spf_result["verdict"] == "temperror" or any(sig["verdict"] == "dns_error" for sig in signatures["signatures"])
+        alignment = {"verdict": "pass" if passed else ("indeterminate" if uncertain else "fail"), "checks": checks}
+    return {"success": True, "from_domain": domain, "policy": record,
+            "spf": spf_result, "dkim": signatures, "alignment": alignment,
+            "reported": reported, "source": "current_dns_and_supplied_smtp_identity"}
