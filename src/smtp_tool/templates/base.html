@@ -4,6 +4,28 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SMTP Testing Tool - {% block title %}Home{% endblock %}</title>
+    <script>
+        (() => {
+            const media = matchMedia('(prefers-color-scheme: dark)');
+            let preference = 'dark';
+            try { preference = localStorage.getItem('smtp-theme') || 'dark'; } catch {}
+            if (!['dark', 'light', 'system'].includes(preference)) preference = 'dark';
+            function apply() {
+                document.documentElement.dataset.bsTheme = preference === 'system' ? (media.matches ? 'dark' : 'light') : preference;
+            }
+            apply();
+            media.addEventListener('change', apply);
+            document.addEventListener('DOMContentLoaded', () => {
+                const select = document.getElementById('theme-preference');
+                select.value = preference;
+                select.addEventListener('change', () => {
+                    preference = select.value;
+                    try { localStorage.setItem('smtp-theme', preference); } catch {}
+                    apply();
+                });
+            });
+        })();
+    </script>
     <!-- Bootstrap CSS (vendored) -->
     <link href="{{ url_for('static', filename='vendor/bootstrap/css/bootstrap.min.css') }}" rel="stylesheet">
     <!-- Font Awesome (vendored) -->
@@ -54,7 +76,13 @@
                     </li>
                     {% endif %}
                 </ul>
-                <div class="d-flex">
+                <div class="d-flex flex-column gap-2">
+                    <label for="theme-preference" class="small">Appearance</label>
+                    <select id="theme-preference" class="form-select form-select-sm">
+                        <option value="dark">Dark</option>
+                        <option value="light">Light</option>
+                        <option value="system">System</option>
+                    </select>
                     <a href="https://github.com/T-W-S/smtp-test-tool_b" target="_blank" class="btn btn-outline-light btn-sm">
                         <i class="fab fa-github me-1"></i>GitHub
                     </a>
