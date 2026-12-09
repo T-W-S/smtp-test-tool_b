@@ -33,6 +33,7 @@ class TestSendEmailRoute:
         self._setup_profile(app)
 
         mock_smtp = MagicMock()
+        mock_smtp.sendmail.return_value = {}
         mock_smtp_cls.return_value = mock_smtp
         mock_smtp._print_debug = MagicMock()
         mock_smtp.esmtp_features = {"auth": "PLAIN"}
@@ -95,6 +96,7 @@ class TestSendEmailRoute:
         self._setup_profile(app)
 
         mock_smtp = MagicMock()
+        mock_smtp.sendmail.return_value = {}
         mock_smtp_cls.return_value = mock_smtp
         mock_smtp._print_debug = MagicMock()
         mock_smtp.esmtp_features = {"auth": "PLAIN"}
@@ -142,6 +144,7 @@ class TestTestConnectionRoute:
         self._setup_profile(app)
 
         mock_smtp = MagicMock()
+        mock_smtp.sendmail.return_value = {}
         mock_smtp_cls.return_value = mock_smtp
         mock_smtp._print_debug = MagicMock()
         mock_smtp.ehlo.return_value = (250, [b"OK"])

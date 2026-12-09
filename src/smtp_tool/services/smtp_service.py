@@ -295,7 +295,26 @@ class SMTPService:
                     smtp_log.append("  - Status: Authentication successful")
 
                 all_recipients = recipients + cc + bcc
-                smtp.sendmail(sender, all_recipients, msg.as_string(), mail_options=mail_options)
+                refused = smtp.sendmail(sender, all_recipients, msg.as_string(), mail_options=mail_options)
+                if refused:
+                    rejected = {
+                        address: {
+                            "code": code,
+                            "response": response.decode("utf-8", errors="replace") if isinstance(response, bytes) else str(response),
+                        }
+                        for address, (code, response) in refused.items()
+                    }
+                    accepted = [address for address in all_recipients if address not in rejected]
+                    smtp_log.append(f"Partial SMTP acceptance: {len(accepted)} accepted, {len(rejected)} rejected")
+                    return {
+                        "success": False,
+                        "partial": True,
+                        "error": f"Partial SMTP acceptance: {len(accepted)} accepted, {len(rejected)} rejected. Do not resend to accepted recipients.",
+                        "accepted_recipients": accepted,
+                        "rejected_recipients": rejected,
+                        "message_id": msg["Message-ID"],
+                        "smtp_log": smtp_log,
+                    }
 
             end_time = time.time()
             duration = end_time - start_time

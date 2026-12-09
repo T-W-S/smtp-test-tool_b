@@ -240,7 +240,7 @@ def send_email():
 
             config_service.add_log_entry(log_entry)
 
-            success_result = {"success": True, "message": "Email sent"}
+            success_result = {"success": True, "message": "Email accepted by SMTP server (delivery not confirmed)"}
             request_cache[request_id] = {
                 "time": current_time,
                 "result": success_result,
@@ -256,7 +256,8 @@ def send_email():
                 "cc": cc,
                 "bcc": bcc,
                 "subject": subject,
-                "status": "Failed",
+                "status": "Partial" if result.get("partial") else "Failed",
+                "message_id": result.get("message_id", ""),
                 "error": result["error"],
                 "attachments": (
                     [Path(att).name for att in attachments]
@@ -269,7 +270,10 @@ def send_email():
 
             failure_result = {
                 "success": False,
-                "message": f"Email failed: {result['error']}",
+                "message": result["error"] if result.get("partial") else f"Email failed: {result['error']}",
+                "partial": result.get("partial", False),
+                "accepted_recipients": result.get("accepted_recipients", []),
+                "rejected_recipients": result.get("rejected_recipients", {}),
             }
             request_cache[request_id] = {
                 "time": current_time,

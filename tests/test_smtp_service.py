@@ -44,6 +44,7 @@ class TestSendEmail:
     @patch("smtp_tool.services.smtp_service.smtplib.SMTP")
     def test_send_email_success(self, mock_smtp_cls, smtp_service):
         mock_smtp = MagicMock()
+        mock_smtp.sendmail.return_value = {}
         mock_smtp_cls.return_value = mock_smtp
         mock_smtp._print_debug = MagicMock()
 
@@ -68,6 +69,7 @@ class TestSendEmail:
     @patch("smtp_tool.services.smtp_service.smtplib.SMTP")
     def test_send_email_with_authentication(self, mock_smtp_cls, smtp_service):
         mock_smtp = MagicMock()
+        mock_smtp.sendmail.return_value = {}
         mock_smtp_cls.return_value = mock_smtp
         mock_smtp._print_debug = MagicMock()
         mock_smtp.esmtp_features = {"auth": "PLAIN LOGIN"}
@@ -91,6 +93,7 @@ class TestSendEmail:
     @patch("smtp_tool.services.smtp_service.smtplib.SMTP")
     def test_send_email_with_starttls(self, mock_smtp_cls, smtp_service):
         mock_smtp = MagicMock()
+        mock_smtp.sendmail.return_value = {}
         mock_smtp_cls.return_value = mock_smtp
         mock_smtp._print_debug = MagicMock()
         mock_smtp.sock = MagicMock()
@@ -117,6 +120,7 @@ class TestSendEmail:
     @patch("smtp_tool.services.smtp_service.smtplib.SMTP_SSL")
     def test_send_email_with_ssl(self, mock_smtp_ssl_cls, smtp_service):
         mock_smtp = MagicMock()
+        mock_smtp.sendmail.return_value = {}
         mock_smtp_ssl_cls.return_value = mock_smtp
         mock_smtp._print_debug = MagicMock()
         mock_smtp.sock = MagicMock()
@@ -144,6 +148,7 @@ class TestSendEmail:
     @patch("smtp_tool.services.smtp_service.smtplib.SMTP")
     def test_send_email_with_cc_bcc(self, mock_smtp_cls, smtp_service):
         mock_smtp = MagicMock()
+        mock_smtp.sendmail.return_value = {}
         mock_smtp_cls.return_value = mock_smtp
         mock_smtp._print_debug = MagicMock()
 
@@ -173,6 +178,7 @@ class TestSendEmail:
     @patch("smtp_tool.services.smtp_service.smtplib.SMTP")
     def test_send_email_html_body(self, mock_smtp_cls, smtp_service):
         mock_smtp = MagicMock()
+        mock_smtp.sendmail.return_value = {}
         mock_smtp_cls.return_value = mock_smtp
         mock_smtp._print_debug = MagicMock()
 
@@ -195,6 +201,7 @@ class TestSendEmail:
     @patch("smtp_tool.services.smtp_service.smtplib.SMTP")
     def test_send_email_custom_headers(self, mock_smtp_cls, smtp_service):
         mock_smtp = MagicMock()
+        mock_smtp.sendmail.return_value = {}
         mock_smtp_cls.return_value = mock_smtp
         mock_smtp._print_debug = MagicMock()
 
@@ -238,6 +245,7 @@ class TestSendEmail:
     @patch("smtp_tool.services.smtp_service.smtplib.SMTP")
     def test_send_email_with_ehlo(self, mock_smtp_cls, smtp_service):
         mock_smtp = MagicMock()
+        mock_smtp.sendmail.return_value = {}
         mock_smtp_cls.return_value = mock_smtp
         mock_smtp._print_debug = MagicMock()
         mock_smtp.esmtp_features = {"size": "10485760", "auth": "PLAIN"}
@@ -271,6 +279,7 @@ class TestTestConnection:
     @patch("smtp_tool.services.smtp_service.smtplib.SMTP")
     def test_connection_success(self, mock_smtp_cls, smtp_service):
         mock_smtp = MagicMock()
+        mock_smtp.sendmail.return_value = {}
         mock_smtp_cls.return_value = mock_smtp
         mock_smtp._print_debug = MagicMock()
         mock_smtp.ehlo.return_value = (
@@ -311,6 +320,7 @@ class TestTestConnection:
     @patch("smtp_tool.services.smtp_service.smtplib.SMTP_SSL")
     def test_connection_ssl(self, mock_smtp_ssl_cls, smtp_service):
         mock_smtp = MagicMock()
+        mock_smtp.sendmail.return_value = {}
         mock_smtp_ssl_cls.return_value = mock_smtp
         mock_smtp._print_debug = MagicMock()
         mock_smtp.ehlo.return_value = (250, [b"OK"])
@@ -330,6 +340,7 @@ class TestTestConnection:
     @patch("smtp_tool.services.smtp_service.smtplib.SMTP")
     def test_connection_with_auth(self, mock_smtp_cls, smtp_service):
         mock_smtp = MagicMock()
+        mock_smtp.sendmail.return_value = {}
         mock_smtp_cls.return_value = mock_smtp
         mock_smtp._print_debug = MagicMock()
         mock_smtp.ehlo.return_value = (250, [b"OK"])
@@ -349,6 +360,7 @@ class TestTestConnection:
     @patch("smtp_tool.services.smtp_service.smtplib.SMTP")
     def test_connection_with_starttls(self, mock_smtp_cls, smtp_service):
         mock_smtp = MagicMock()
+        mock_smtp.sendmail.return_value = {}
         mock_smtp_cls.return_value = mock_smtp
         mock_smtp._print_debug = MagicMock()
         mock_smtp.ehlo.return_value = (250, [b"OK"])
@@ -406,3 +418,21 @@ class TestAttachmentHelpers:
         assert "SPF" in result["body"]
         assert "custom_headers" in result
         assert result["custom_headers"]["X-SMTP-Test"] == "SPF-Test"
+
+
+@patch("smtp_tool.services.smtp_service.smtplib.SMTP")
+def test_partial_recipient_acceptance(mock_smtp_cls, smtp_service):
+    mock_smtp = mock_smtp_cls.return_value
+    mock_smtp.sendmail.return_value = {"rejected@example.com": (550, b"Mailbox unavailable")}
+    result = smtp_service.send_email(
+        server="smtp.example.com", port=25, use_tls=False, use_ssl=False,
+        username="", password="", sender="sender@example.com",
+        recipients=["accepted@example.com", "rejected@example.com"],
+        subject="Partial acceptance", body="Test",
+    )
+    assert result["success"] is False
+    assert result["partial"] is True
+    assert result["accepted_recipients"] == ["accepted@example.com"]
+    assert result["rejected_recipients"] == {
+        "rejected@example.com": {"code": 550, "response": "Mailbox unavailable"}
+    }
