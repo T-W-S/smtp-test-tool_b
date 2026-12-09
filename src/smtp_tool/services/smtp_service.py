@@ -83,6 +83,7 @@ def _extract_tls_info(
     sock: ssl.SSLSocket,
     smtp_log: list[str],
     header: str,
+    no_tls_verify: bool = False,
 ) -> None:
     if not (hasattr(sock, "cipher") and callable(sock.cipher)):
         return
@@ -97,6 +98,7 @@ def _extract_tls_info(
     cipher_bits = cipher_info[2] if len(cipher_info) > 2 else "Unknown"
 
     smtp_log.append(f"{header}:")
+    smtp_log.append("  - Certificate verification: " + ("DISABLED (unverified peer)" if no_tls_verify else "Enabled"))
     smtp_log.append(f"  - Protocol: {tls_protocol}")
     smtp_log.append(f"  - Cipher: {cipher_name}")
     smtp_log.append(f"  - Version: {cipher_version}")
@@ -115,6 +117,13 @@ def _extract_tls_info(
             )
             if "notAfter" in cert:
                 smtp_log.append(f"  - Expires: {cert['notAfter']}")
+            if "notBefore" in cert:
+                smtp_log.append(f"  - Valid from: {cert['notBefore']}")
+            names = [value for kind, value in cert.get("subjectAltName", []) if kind in {"DNS", "IP Address"}]
+            if names:
+                smtp_log.append("  - Subject alternative names: " + ", ".join(names))
+        else:
+            smtp_log.append("  - Verified certificate metadata unavailable")
 
 
 def _create_ssl_context(no_tls_verify: bool) -> ssl.SSLContext:
@@ -250,7 +259,7 @@ class SMTPService:
             with smtp:
                 if use_ssl:
                     try:
-                        _extract_tls_info(smtp.sock, smtp_log, "SSL/TLS Connection Details")  # type: ignore[arg-type]
+                        _extract_tls_info(smtp.sock, smtp_log, "SSL/TLS Connection Details", no_tls_verify=no_tls_verify)  # type: ignore[arg-type]
                     except Exception as exc:
                         smtp_log.append(f"SSL Info: {exc}")
 
@@ -274,7 +283,7 @@ class SMTPService:
                     smtp.starttls(context=context)
 
                     try:
-                        _extract_tls_info(smtp.sock, smtp_log, "TLS Connection Established")  # type: ignore[arg-type]
+                        _extract_tls_info(smtp.sock, smtp_log, "TLS Connection Established", no_tls_verify=no_tls_verify)  # type: ignore[arg-type]
                     except Exception as exc:
                         smtp_log.append(
                             f"TLS Info: Could not retrieve detailed TLS information: {exc}"
@@ -396,7 +405,7 @@ class SMTPService:
 
                 capabilities = _parse_capabilities(response)
                 if use_ssl or use_tls:
-                    _extract_tls_info(smtp.sock, smtp_log, "TLS connection")
+                    _extract_tls_info(smtp.sock, smtp_log, "TLS connection", no_tls_verify=no_tls_verify)
 
             logger.info("Successfully connected to SMTP server %s:%d", server, port)
             return {

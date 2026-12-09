@@ -453,3 +453,17 @@ def test_connection_rejected_greeting_prevents_auth(mock_smtp_cls, replies, expe
     assert result["success"] is False
     smtp.login.assert_not_called()
     assert smtp.starttls.called is expected_starttls
+
+
+@pytest.mark.parametrize("bypass", [False, True])
+def test_tls_diagnostics_verification_mode(bypass):
+    from smtp_tool.services.smtp_service import _extract_tls_info
+    sock = MagicMock()
+    sock.cipher.return_value = ("TLS_AES_256_GCM_SHA384", "TLSv1.3", 256)
+    sock.version.return_value = "TLSv1.3"
+    sock.getpeercert.return_value = {}
+    log = []
+    _extract_tls_info(sock, log, "TLS connection", no_tls_verify=bypass)
+    assert any(("DISABLED" if bypass else "Enabled") in line for line in log)
+    assert any("TLSv1.3" in line for line in log)
+    assert any("metadata unavailable" in line for line in log)
