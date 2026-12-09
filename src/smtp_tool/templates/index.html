@@ -35,6 +35,8 @@
                     <div class="col-md-12">
                         <p class="mb-2">Generate pre-configured test emails for various testing scenarios:</p>
                         <div class="d-flex flex-wrap gap-2 mt-1 mb-3">
+                            <button type="button" class="btn btn-sm btn-outline-secondary special-test" data-test="plain"><i class="fas fa-file-alt me-1"></i>Plain Text</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary special-test" data-test="html"><i class="fas fa-code me-1"></i>HTML Email</button>
                             <!-- Attachment Test Buttons -->
                             <button class="btn btn-sm btn-outline-secondary special-test" data-test="pdf-malformed">
                                 <i class="fas fa-file-pdf me-1"></i>Malformed PDF
@@ -70,7 +72,7 @@
             <div class="card-body">
                 <form id="emailForm" enctype="multipart/form-data">
                     <div class="row mb-3">
-                        <div class="col-md-4">
+                        <div class="col-md-6">
                             <label for="profile" class="form-label">SMTP Profile:</label>
                             <div class="input-group">
                                 <select class="form-select" id="profile" name="profile" required>
@@ -84,16 +86,7 @@
                                 </button>
                             </div>
                         </div>
-                        <div class="col-md-4">
-                            <label for="template" class="form-label">Email Template:</label>
-                            <select class="form-select custom-select" id="template" name="template" style="max-height: 200px;">
-                                <option value="" selected>No template</option>
-                                {% for name, template in email_templates.items() %}
-                                <option value="{{ name }}">{{ name }}</option>
-                                {% endfor %}
-                            </select>
-                        </div>
-                        <div class="col-md-4">
+                        <div class="col-md-6">
                             <label for="sender" class="form-label">From:</label>
                             <div class="input-group">
                                 <input type="email" class="form-control" id="sender" name="sender" placeholder="sender@example.com" value="{{ default_sender }}" required>

@@ -367,7 +367,11 @@ def get_test_data():
             "body_type": "plain",
         }
 
-        if test_type == "pdf-malformed":
+        if test_type == "plain":
+            test_data.update({"subject": "Plain Text Test", "body": "This is a plain text SMTP test message."})
+        elif test_type == "html":
+            test_data.update({"subject": "HTML Email Test", "body": "<html><body><h1>HTML email test</h1><p>This is an SMTP test message.</p></body></html>", "body_type": "html"})
+        elif test_type == "pdf-malformed":
             test_data.update(
                 {
                     "subject": "Malformed PDF Test",
@@ -400,7 +404,7 @@ def get_test_data():
             )
 
         elif test_type == "spf":
-            sender = request.args.get("sender") or default_sender or "spf-test@example.com"
+            sender = request.args.get("sender") or "spf-test@example.com"
             validate_email(sender)
             spf_test = smtp_service.create_spf_test_email(recipient, sender)
             test_data.update(spf_test)

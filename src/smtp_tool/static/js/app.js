@@ -564,13 +564,17 @@
         (async () => {
           try {
             const params = new URLSearchParams({ test_type: testType });
+            const sender = $('#sender')?.value.trim();
+            const recipient = $('#recipients')?.value.trim();
+            if (testType === 'spf' && sender && sender.includes('@') && sender.split('@').pop().includes('.')) params.set('sender', sender);
+            if (recipient) params.set('recipient', recipient);
             const data = await fetchJSON('/get_test_data?' + params.toString());
 
             if (data.success) {
               const td = data.test_data;
 
-              if (td.sender) { const f = $('#sender'); if (f) f.value = td.sender; }
-              if (td.recipients) { const f = $('#recipients'); if (f) f.value = td.recipients.join(', '); }
+              if (td.sender) { const f = $('#sender'); if (f && (testType === 'spf' || !f.value.trim())) f.value = td.sender; }
+              if (td.recipients) { const f = $('#recipients'); if (f && !f.value.trim()) f.value = td.recipients.join(', '); }
               if (td.subject) { if (subjectField) subjectField.value = td.subject; }
               if (td.body) { if (bodyField) bodyField.value = td.body; }
 
