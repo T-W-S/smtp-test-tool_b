@@ -48,7 +48,7 @@
                     {% if config.MAILPIT_UI_URL or config.MAILPIT_UI_PORT %}
                     <li class="nav-item">
                         <a class="nav-link" id="mailpit-inbox-link" href="{{ config.MAILPIT_UI_URL or '#' }}" data-mailpit-port="{{ config.MAILPIT_UI_PORT }}" target="_blank" rel="noopener noreferrer">
-                            <i class="fas fa-inbox me-1"></i>Test Inbox <i class="fas fa-external-link-alt ms-1"></i>
+                            <i class="fas fa-inbox me-1"></i>Test Inbox <span id="mailpit-count" class="badge text-bg-secondary" aria-live="polite"></span> <i class="fas fa-external-link-alt ms-1"></i>
                         </a>
                     </li>
                     {% endif %}
@@ -103,6 +103,20 @@
                 url.hash = '';
                 link.href = url.href;
             }
+            if (!link) return;
+            const count = document.getElementById('mailpit-count');
+            async function refreshInbox() {
+                try {
+                    const response = await fetch('/api/mailpit/status', {cache: 'no-store'});
+                    const data = await response.json();
+                    count.textContent = data.available ? String(data.total) : (data.enabled ? 'Offline' : '');
+                    count.title = data.available ? `${data.unread} unread messages` : 'Mailpit unavailable';
+                } catch {
+                    count.textContent = 'Offline';
+                }
+            }
+            refreshInbox();
+            setInterval(refreshInbox, 30000);
         })();
     </script>
     {% block extra_js %}{% endblock %}

@@ -19,6 +19,7 @@ services:
       - PYTHONUNBUFFERED=1
       - LOG_LEVEL=INFO
       - MAILPIT_SEED_PROFILE=true
+      - MAILPIT_API_ENABLED=true
       - MAILPIT_UI_PORT=${MAILPIT_UI_PORT:-8025}
       - MAILPIT_UI_URL=${MAILPIT_UI_URL:-}
     networks:

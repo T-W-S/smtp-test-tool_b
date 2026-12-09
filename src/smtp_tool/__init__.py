@@ -11,6 +11,7 @@ import logging
 import logging.handlers
 import os
 import secrets
+from urllib.request import urlopen
 from datetime import datetime
 from pathlib import Path
 
@@ -51,6 +52,7 @@ def create_app(test_config: dict | None = None) -> Flask:
     app.config["SESSION_COOKIE_HTTPONLY"] = True
     app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
     app.config["SESSION_COOKIE_SECURE"] = os.environ.get("SESSION_COOKIE_SECURE", "").lower() in {"1", "true", "yes"}
+    app.config["MAILPIT_API_ENABLED"] = os.environ.get("MAILPIT_API_ENABLED", "").lower() in {"1", "true", "yes"}
     app.config["MAILPIT_UI_PORT"] = os.environ.get("MAILPIT_UI_PORT", "")
     app.config["MAILPIT_UI_URL"] = os.environ.get("MAILPIT_UI_URL", "")
     app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024  # 10 MB
@@ -116,6 +118,20 @@ def create_app(test_config: dict | None = None) -> Flask:
             logging.getLogger(__name__).debug(
                 "Skipping blueprint %s.%s: %s", _module_path, _attr_name, _exc
             )
+
+    @app.get("/api/mailpit/status")
+    def mailpit_status():
+        """Read only inbox counts from the fixed internal Mailpit endpoint."""
+        if not app.config["MAILPIT_API_ENABLED"]:
+            return jsonify({"available": False, "enabled": False})
+        try:
+            with urlopen("http://mailpit:8025/api/v1/messages?limit=1", timeout=2) as response:
+                data = json.load(response)
+            total = int(data["total"])
+            unread = int(data["unread"])
+            return jsonify({"available": True, "enabled": True, "total": total, "unread": unread})
+        except (OSError, ValueError, KeyError, TypeError):
+            return jsonify({"available": False, "enabled": True}), 503
 
     # Health-check route (registered directly on app) ---------------------
     @app.route("/health_check")
