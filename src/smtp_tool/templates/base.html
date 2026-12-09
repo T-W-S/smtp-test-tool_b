@@ -136,16 +136,38 @@
             }
             if (!link) return;
             const count = document.getElementById('mailpit-count');
+            const open = document.getElementById('inbox-open');
+            if (open) open.href = link.href;
+            const health = document.getElementById('inbox-health');
+            const total = document.getElementById('inbox-total');
+            const unread = document.getElementById('inbox-unread');
+            const refresh = document.getElementById('inbox-refresh');
+            let refreshing = false;
+            function renderInbox(data) {
+                count.textContent = data.available ? String(data.total) : (data.enabled ? 'Offline' : '');
+                count.title = data.available ? String(data.unread) + ' unread messages' : 'Mailpit unavailable';
+                if (health) {
+                    health.textContent = data.available ? 'Available' : (data.enabled ? 'Offline' : 'Status disabled');
+                    health.className = 'badge ' + (data.available ? 'text-bg-success' : 'text-bg-secondary');
+                }
+                if (total) total.textContent = data.available ? String(data.total) : '—';
+                if (unread) unread.textContent = data.available ? String(data.unread) : '—';
+            }
             async function refreshInbox() {
+                if (refreshing) return;
+                refreshing = true;
+                if (refresh) refresh.disabled = true;
                 try {
                     const response = await fetch('/api/mailpit/status', {cache: 'no-store'});
-                    const data = await response.json();
-                    count.textContent = data.available ? String(data.total) : (data.enabled ? 'Offline' : '');
-                    count.title = data.available ? `${data.unread} unread messages` : 'Mailpit unavailable';
+                    renderInbox(await response.json());
                 } catch {
-                    count.textContent = 'Offline';
+                    renderInbox({available: false, enabled: true});
+                } finally {
+                    refreshing = false;
+                    if (refresh) refresh.disabled = false;
                 }
             }
+            refresh?.addEventListener('click', refreshInbox);
             refreshInbox();
             setInterval(refreshInbox, 30000);
         })();
