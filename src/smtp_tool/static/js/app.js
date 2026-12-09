@@ -205,7 +205,6 @@
     const htmlToggle = $('#htmlToggle');
     const bodyTypeField = $('#body_type') ?? $('input[name="body_type"]');
     const profileSelect = $('#profile');
-    const templateSelect = $('#template');
 
     // -- Duplicate-prevention: add a unique request ID hidden field ----------
     if (emailForm) {
@@ -332,37 +331,6 @@
       if (badge) {
         badge.classList.add('d-none');
         badge.classList.remove('d-inline-flex');
-      }
-    });
-
-    // -- Template loading -----------------------------------------------------
-    templateSelect?.addEventListener('change', async () => {
-      const templateName = templateSelect.value;
-      if (!templateName) return;
-      console.log('Template selected:', templateName);
-
-      if (bodyField) bodyField.disabled = true;
-      if (subjectField) subjectField.disabled = true;
-
-      try {
-        const data = await fetchJSON(
-          '/get_template/' + encodeURIComponent(templateName)
-        );
-        if (data.success) {
-          const tpl = data.template;
-          if (subjectField) subjectField.value = tpl.subject;
-          if (bodyField) bodyField.value = tpl.body;
-          if (htmlToggle) htmlToggle.checked = tpl.body_type === 'html';
-          if (bodyTypeField) bodyTypeField.value = tpl.body_type === 'html' ? 'html' : 'plain';
-        } else {
-          showToast('Error loading template: ' + (data.message ?? 'Unknown'), 'danger');
-        }
-      } catch (err) {
-        console.error('Template error:', err);
-        showToast('Error loading template.', 'danger');
-      } finally {
-        if (bodyField) bodyField.disabled = false;
-        if (subjectField) subjectField.disabled = false;
       }
     });
 
@@ -870,96 +838,6 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Page: Templates  (templates.js)
-  // ---------------------------------------------------------------------------
-
-  function initTemplatesPage() {
-    // -- Template HTML toggle -------------------------------------------------
-    const htmlToggle = $('#template_html_toggle');
-    const bodyTypeField = $('#template_body_type');
-    htmlToggle?.addEventListener('change', () => {
-      if (bodyTypeField) bodyTypeField.value = htmlToggle.checked ? 'html' : 'plain';
-    });
-
-    // -- View template --------------------------------------------------------
-    for (const btn of $$('.view-template')) {
-      btn.addEventListener('click', async () => {
-        const templateName = btn.dataset.template;
-
-        try {
-          const data = await fetchJSON('/get_template/' + encodeURIComponent(templateName));
-          if (data.success) {
-            const tpl = data.template;
-            const titleEl = $('#viewTemplateTitle');
-            const subjectEl = $('#viewTemplateSubject');
-            const textEl = $('#viewTemplateBodyText');
-            const htmlEl = $('#viewTemplateBodyHtml');
-
-            if (titleEl) titleEl.textContent = 'Template: ' + templateName;
-            if (subjectEl) subjectEl.textContent = tpl.subject || '(No subject)';
-
-            if (tpl.body_type === 'html') {
-              textEl?.classList.add('d-none');
-              htmlEl?.classList.remove('d-none');
-
-              if (htmlEl) {
-                const doc = htmlEl.contentDocument ?? htmlEl.contentWindow?.document;
-                if (doc) {
-                  doc.open();
-                  doc.write(tpl.body);
-                  doc.close();
-                }
-              }
-            } else {
-              htmlEl?.classList.add('d-none');
-              textEl?.classList.remove('d-none');
-              if (textEl) textEl.textContent = tpl.body;
-            }
-
-            showModal($('#viewTemplateModal'));
-
-            // Wire up "Use template" button
-            const useBtn = $('#useTemplateButton');
-            if (useBtn) {
-              // Remove old listeners by cloning
-              const newBtn = useBtn.cloneNode(true);
-              useBtn.parentNode?.replaceChild(newBtn, useBtn);
-              newBtn.addEventListener('click', () => {
-                window.location.href = '/?template=' + encodeURIComponent(templateName);
-              });
-            }
-          } else {
-            showToast('Error loading template: ' + (data.message ?? ''), 'danger');
-          }
-        } catch (err) {
-          console.error('Error loading template:', err);
-          showToast('Error loading template.', 'danger');
-        }
-      });
-    }
-
-    // -- Edit template (placeholder) ------------------------------------------
-    for (const btn of $$('.edit-template')) {
-      btn.addEventListener('click', () => {
-        const templateName = btn.dataset.template;
-        showToast('Edit functionality would be implemented here for template: ' + templateName, 'info');
-      });
-    }
-
-    // -- Delete template ------------------------------------------------------
-    for (const btn of $$('.delete-template')) {
-      btn.addEventListener('click', () => {
-        const templateName = btn.dataset.template;
-        const nameEl = $('#deleteTemplateName');
-        const formEl = $('#deleteTemplateForm');
-        if (nameEl) nameEl.textContent = templateName;
-        if (formEl) formEl.setAttribute('action', '/delete_template/' + templateName);
-        showModal($('#deleteTemplateModal'));
-      });
-    }
-  }
-
-  // ---------------------------------------------------------------------------
   // Confirmation Toast (replaces confirm() / alert())
   // ---------------------------------------------------------------------------
 
@@ -1028,13 +906,6 @@
       initSettingsPage();
     }
 
-    // Templates page
-    if (
-      document.querySelector('.template-card') ||
-      document.querySelector('.view-template')
-    ) {
-      initTemplatesPage();
-    }
   });
 
   window.showToast = showToast;

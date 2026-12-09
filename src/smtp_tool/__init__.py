@@ -81,8 +81,6 @@ def create_app(test_config: dict | None = None) -> Flask:
 
         config_service.migrate_from_json(config_dir)
 
-        # Seed default templates if the table is empty --------------------
-        config_service.init_default_templates()
         if os.environ.get("MAILPIT_SEED_PROFILE", "").lower() in {"1", "true", "yes"}:
             config_service.init_mailpit_profile()
 
@@ -114,7 +112,6 @@ def create_app(test_config: dict | None = None) -> Flask:
     _blueprint_imports: list[tuple[str, str]] = [
         ("smtp_tool.blueprints.email", "email_bp"),
         ("smtp_tool.blueprints.profiles", "profiles_bp"),
-        ("smtp_tool.blueprints.templates_bp", "templates_bp"),
         ("smtp_tool.blueprints.settings", "settings_bp"),
         ("smtp_tool.blueprints.logs", "logs_bp"),
         ("smtp_tool.blueprints.addresses", "addresses_bp"),

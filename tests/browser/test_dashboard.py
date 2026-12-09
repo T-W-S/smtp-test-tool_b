@@ -82,7 +82,7 @@ def test_compact_workspace(page):
     assert page.locator("#security-form").bounding_box()["height"] < 250
 
 
-@pytest.mark.parametrize("path", ["/settings", "/templates", "/logs"])
+@pytest.mark.parametrize("path", ["/settings", "/logs"])
 def test_neutral_table_headers(page, path):
     page.goto(URL + path)
     for mode in ("dark", "light"):

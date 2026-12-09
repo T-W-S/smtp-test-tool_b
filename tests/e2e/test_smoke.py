@@ -22,7 +22,7 @@ def test_navbar_links_present(page, app_server):
     nav = page.locator("nav.navbar")
     assert nav.locator("text=Send Email").is_visible()
     assert nav.locator("text=SMTP Settings").is_visible()
-    assert nav.locator("text=Templates").is_visible()
+    assert nav.locator("text=Templates").count() == 0
     assert nav.locator("text=Logs").is_visible()
 
 
@@ -33,9 +33,8 @@ def test_settings_page_loads(page, app_server):
 
 
 def test_templates_page_loads(page, app_server):
-    page.goto(f"{app_server}/templates")
-    assert "Email Templates" in page.content()
-    assert page.locator("text=Add Template").is_visible()
+    response = page.goto(f"{app_server}/templates")
+    assert response.status == 404
 
 
 def test_logs_page_loads(page, app_server):
