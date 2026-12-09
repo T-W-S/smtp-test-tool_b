@@ -35,16 +35,17 @@
     const icon = icons[type] ?? icons.info;
 
     const toastEl = document.createElement('div');
-    toastEl.className = 'toast show align-items-center border-0';
+    toastEl.className = 'toast show align-items-center smtp-notification';
+    toastEl.dataset.status = Object.hasOwn(icons, type) ? type : 'info';
     toastEl.setAttribute('role', 'alert');
     toastEl.setAttribute('aria-live', 'assertive');
     toastEl.setAttribute('aria-atomic', 'true');
 
     toastEl.innerHTML = `
-      <div class="toast-header bg-${type} text-white">
+      <div class="toast-header">
         <i class="fas ${icon} me-2"></i>
         <strong class="me-auto">${type.charAt(0).toUpperCase() + type.slice(1)}</strong>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="toast" aria-label="Close"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Close"></button>
       </div>
       <div class="toast-body">${escapeHtml(message)}</div>
     `;
@@ -83,6 +84,29 @@
     pre.textContent = data.smtp_log.join('\n');
     details.append(summary, pre);
     status.append(details);
+  }
+
+  function addSavedAddress(kind, email) {
+    const menu = document.querySelector('[aria-labelledby="' + kind + 'Dropdown"]');
+    if (!menu || Array.from(menu.querySelectorAll('.saved-' + kind)).some(item => item.dataset.email === email)) return;
+    const row = document.createElement('li');
+    row.className = 'd-flex align-items-center';
+    const link = document.createElement('a');
+    link.className = 'dropdown-item saved-' + kind + ' flex-grow-1';
+    link.href = '#';
+    link.dataset.email = email;
+    link.textContent = email;
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'btn btn-sm btn-outline-danger me-2 delete-' + kind + '-item';
+    remove.dataset.email = email;
+    remove.setAttribute('aria-label', 'Delete ' + email);
+    const icon = document.createElement('i');
+    icon.className = 'fas fa-trash';
+    remove.append(icon);
+    row.append(link, remove);
+    const divider = menu.querySelector('.dropdown-divider')?.closest('li');
+    menu.insertBefore(row, divider || menu.firstChild);
   }
 
   function escapeHtml(str) {
@@ -487,8 +511,8 @@
               body: JSON.stringify({ email }),
             });
             if (data.success) {
+              addSavedAddress('sender', email);
               showToast('Sender saved successfully.', 'success');
-              location.reload();
             } else {
               showToast('Error saving sender: ' + (data.message ?? ''), 'danger');
             }
@@ -533,8 +557,8 @@
               body: JSON.stringify({ email: emailToSave }),
             });
             if (data.success) {
+              addSavedAddress('recipient', emailToSave);
               showToast('Recipient saved successfully.', 'success');
-              location.reload();
             } else {
               showToast('Error saving recipient: ' + (data.message ?? ''), 'danger');
             }
