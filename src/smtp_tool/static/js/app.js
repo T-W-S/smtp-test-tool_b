@@ -68,6 +68,23 @@
   /**
    * Escape HTML to prevent XSS in toast messages.
    */
+  function appendConnectionTranscript(status, data) {
+    if (!status || !Array.isArray(data.smtp_log) || !data.smtp_log.length) return;
+    const details = document.createElement('details');
+    details.className = 'border rounded p-3 mt-3';
+    const summary = document.createElement('summary');
+    summary.textContent = 'SMTP transcript and TLS diagnostics';
+    const pre = document.createElement('pre');
+    pre.className = 'small mt-3 mb-0';
+    pre.style.whiteSpace = 'pre-wrap';
+    pre.style.overflowWrap = 'anywhere';
+    pre.style.maxHeight = '320px';
+    pre.style.overflowY = 'auto';
+    pre.textContent = data.smtp_log.join('\n');
+    details.append(summary, pre);
+    status.append(details);
+  }
+
   function escapeHtml(str) {
     const div = document.createElement('div');
     div.textContent = str;
@@ -233,10 +250,23 @@
         const modalMessage = $('#statusMessage');
         const statusModal = $('#statusModal');
 
-        if (data.success) {
-          modalHeader?.classList.remove('bg-danger');
+        modalHeader?.classList.remove('bg-warning', 'bg-success', 'bg-danger');
+        if (data.partial) {
+          modalHeader?.classList.add('bg-warning');
+          if (modalTitle) modalTitle.textContent = 'Partial acceptance';
+          if (modalMessage) {
+            const lines = [data.message, '', 'Accepted recipients:'];
+            for (const address of data.accepted_recipients || []) lines.push(address);
+            lines.push('', 'Rejected recipients:');
+            for (const [address, reason] of Object.entries(data.rejected_recipients || {})) {
+              lines.push(address + ': ' + reason.code + ' ' + reason.response);
+            }
+            modalMessage.style.whiteSpace = 'pre-wrap';
+            modalMessage.textContent = lines.join('\n');
+          }
+        } else if (data.success) {
           modalHeader?.classList.add('bg-success');
-          if (modalTitle) modalTitle.textContent = 'Success';
+          if (modalTitle) modalTitle.textContent = 'Accepted by SMTP server';
           if (modalMessage) modalMessage.textContent = data.message;
         } else {
           modalHeader?.classList.remove('bg-success');
@@ -353,6 +383,7 @@
           if (connectionStatus)
             connectionStatus.innerHTML = `<div class="alert alert-danger"><i class="fas fa-times-circle me-2"></i>Connection failed: ${escapeHtml(data.error ?? 'Unknown error')}</div>`;
         }
+        appendConnectionTranscript(connectionStatus, data);
       } catch (err) {
         if (connectionStatus)
           connectionStatus.innerHTML = `<div class="alert alert-danger"><i class="fas fa-times-circle me-2"></i>Error testing connection.</div>`;
@@ -704,6 +735,7 @@
             if (status)
               status.innerHTML = `<div class="alert alert-danger"><i class="fas fa-times-circle me-2"></i>Connection failed: ${escapeHtml(data.error ?? 'Unknown error')}</div>`;
           }
+          appendConnectionTranscript(status, data);
         } catch (err) {
           console.error('Error testing connection:', err);
           if (status)
