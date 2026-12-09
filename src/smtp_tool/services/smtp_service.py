@@ -125,6 +125,13 @@ def _create_ssl_context(no_tls_verify: bool) -> ssl.SSLContext:
     return context
 
 
+def _parse_capabilities(response: bytes | str) -> list[str]:
+    """Return EHLO response lines rather than individual byte values."""
+    if isinstance(response, bytes):
+        response = response.decode("utf-8", errors="replace")
+    return [line.strip() for line in response.splitlines() if line.strip()]
+
+
 class SMTPService:
     def __init__(self) -> None:
         self.eicar_string = EICAR_STRING
@@ -352,12 +359,13 @@ class SMTPService:
                 if username and password:
                     _login_private(smtp, username, password)
 
-                capabilities: list[str] = []
-                if hasattr(server_info, "__getitem__") and len(server_info) > 1:
-                    for item in server_info[1]:
-                        if isinstance(item, bytes):
-                            item = item.decode("utf-8")
-                        capabilities.append(item)
+                code, response = server_info
+                if code != 250:
+                    raise smtplib.SMTPHeloError(code, response)
+
+                capabilities = _parse_capabilities(response)
+                if use_ssl or use_tls:
+                    _extract_tls_info(smtp.sock, smtp_log, "TLS connection")
 
             logger.info("Successfully connected to SMTP server %s:%d", server, port)
             return {
