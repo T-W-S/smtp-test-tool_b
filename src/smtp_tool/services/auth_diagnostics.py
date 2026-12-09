@@ -112,8 +112,13 @@ def analyze_message(raw: bytes, ip: str = "", sender: str = "", helo: str = "") 
     extract = tldextract.TLDExtract(suffix_list_urls=(), cache_dir=None, include_psl_private_domains=True)
     org = extract(domain).top_domain_under_public_suffix
     record = lookup_security("dmarc", domain)
+    policy_domain = domain
     if record["status"] == "missing" and org and org != domain:
         record = lookup_security("dmarc", org)
+        policy_domain = org
+    effective_policy = None
+    if record["status"] == "found":
+        effective_policy = (record.get("subdomain_policy") if policy_domain != domain else None) or record.get("policy")
     signatures = verify_dkim(raw)
     spf_result = evaluate_spf(ip, sender, helo) if ip else None
     spf_domain = sender.rsplit("@", 1)[-1] if sender else helo
@@ -129,5 +134,6 @@ def analyze_message(raw: bytes, ip: str = "", sender: str = "", helo: str = "") 
         uncertain = spf_result is None or spf_result["verdict"] == "temperror" or any(sig["verdict"] == "dns_error" for sig in signatures["signatures"])
         alignment = {"verdict": "pass" if passed else ("indeterminate" if uncertain else "fail"), "checks": checks}
     return {"success": True, "from_domain": domain, "policy": record,
+            "policy_domain": policy_domain, "effective_policy": effective_policy,
             "spf": spf_result, "dkim": signatures, "alignment": alignment,
             "reported": reported, "source": "current_dns_and_supplied_smtp_identity"}

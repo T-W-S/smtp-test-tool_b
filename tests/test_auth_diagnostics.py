@@ -80,3 +80,18 @@ def test_combined_policy_fallback():
         assert lookup.call_args_list[0].args == ("dmarc", "mail.example.co.uk")
         assert lookup.call_args_list[1].args == ("dmarc", "example.co.uk")
         assert result["policy"] == record
+
+
+def test_effective_subdomain_policy():
+    from smtp_tool.services.auth_diagnostics import analyze_message
+    raw = b"From: sender@mail.example.com\r\n\r\nBody"
+    record = {"status": "found", "spf_alignment": "r", "dkim_alignment": "r",
+              "policy": "reject", "subdomain_policy": "quarantine"}
+    with patch("smtp_tool.services.dns_diagnostics.lookup_security", side_effect=[{"status": "missing"}, record]):
+        result = analyze_message(raw)
+        assert result["policy_domain"] == "example.com"
+        assert result["effective_policy"] == "quarantine"
+    with patch("smtp_tool.services.dns_diagnostics.lookup_security", return_value=record):
+        result = analyze_message(raw)
+        assert result["policy_domain"] == "mail.example.com"
+        assert result["effective_policy"] == "reject"

@@ -70,7 +70,7 @@ function appendDiagnosticHelp(parent, mechanism, verdict) {
         permerror: ['The published authentication configuration could not be evaluated.', 'Check record syntax, duplicate records and mechanism limits.'],
         indeterminate: ['There is insufficient reliable evidence for a definitive verdict.', 'Supply original SMTP identities, check DNS policy availability and inspect individual signature results.'],
         'not evaluated': ['Independent SPF evaluation was not performed.', 'Supply the original sending IP, envelope sender and HELO identity.'],
-        multiple: ['Multiple candidate records were returned.', 'Check the authoritative DNS zone and remove conflicting authentication records.']
+        multiple_records: ['Multiple candidate records were returned.', 'Check the authoritative DNS zone and remove conflicting authentication records.']
     };
     const guidance = {
         spf: {
@@ -86,6 +86,7 @@ function appendDiagnosticHelp(parent, mechanism, verdict) {
             invalid_signature: ['Signature validation failed; the exact cause may vary.', 'Check for a changed body or signed headers, malformed signature, expired signature or mismatched DNS key. Use the original unmodified EML.'],
             unsigned: ['No DKIM signature was found.', 'Enable DKIM signing on the sending service and confirm the selector is published.'],
             missing: ['No DKIM TXT record was found for this selector.', 'Confirm the selector and signing domain, then publish the matching public key.'],
+            missing_key: ['The DKIM record has no public key tag.', 'Publish the matching public key in a valid DKIM TXT record.'],
             revoked: ['The published DKIM key has an empty public-key value.', 'If signing is still intended, rotate to a valid selector and matching key.']
         },
         dmarc: {
