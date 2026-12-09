@@ -375,6 +375,10 @@ class SMTPService:
                 else:
                     server_info = smtp.ehlo()
 
+                code, response = server_info
+                if code != 250:
+                    raise smtplib.SMTPHeloError(code, response)
+
                 if use_tls and not use_ssl:
                     context = _create_ssl_context(no_tls_verify)
                     smtp.starttls(context=context)
@@ -383,12 +387,12 @@ class SMTPService:
                     else:
                         server_info = smtp.ehlo()
 
-                if username and password:
-                    _login_private(smtp, username, password)
-
                 code, response = server_info
                 if code != 250:
                     raise smtplib.SMTPHeloError(code, response)
+
+                if username and password:
+                    _login_private(smtp, username, password)
 
                 capabilities = _parse_capabilities(response)
                 if use_ssl or use_tls:

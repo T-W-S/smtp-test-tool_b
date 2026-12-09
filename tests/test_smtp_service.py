@@ -436,3 +436,20 @@ def test_partial_recipient_acceptance(mock_smtp_cls, smtp_service):
     assert result["rejected_recipients"] == {
         "rejected@example.com": {"code": 550, "response": "Mailbox unavailable"}
     }
+
+
+@pytest.mark.parametrize("replies, expected_starttls", [
+    ([(550, b"Greeting rejected")], False),
+    ([(250, b"STARTTLS"), (550, b"Post-TLS greeting rejected")], True),
+])
+@patch("smtp_tool.services.smtp_service.smtplib.SMTP")
+def test_connection_rejected_greeting_prevents_auth(mock_smtp_cls, replies, expected_starttls):
+    smtp = mock_smtp_cls.return_value
+    smtp.ehlo.side_effect = replies
+    result = SMTPService().test_connection(
+        server="smtp.example.com", port=587, use_tls=True, use_ssl=False,
+        username="test-user", password="test-password",
+    )
+    assert result["success"] is False
+    smtp.login.assert_not_called()
+    assert smtp.starttls.called is expected_starttls
