@@ -2,7 +2,7 @@
 {% block title %}Email Security{% endblock %}
 {% block content %}
 <h1 class="h3 mb-2">Email security diagnostics</h1>
-<p class="text-body-secondary">Inspect published DNS records. These lookups do not establish message authentication results.</p>
+<p class="text-body-secondary">Inspect DNS policies, evaluate authentication and analyse original email messages. DNS lookups alone do not establish authentication results.</p>
 <form id="security-form" class="card p-3 mb-4">
   <div class="row g-3 align-items-end">
     <div class="col-md-5"><label for="security-domain" class="form-label">Domain</label><input id="security-domain" class="form-control" required placeholder="example.com" maxlength="253"></div>
@@ -11,6 +11,7 @@
   </div>
 </form>
 <div id="security-results" class="row g-3" aria-live="polite"></div>
+<div class="mt-4"><section class="card p-3 mb-3"><h2 class="h5">SPF evaluation</h2><p class="text-body-secondary">Evaluate current DNS using the original SMTP identities. Leave sender empty for a null reverse path.</p><form class="auth-form" data-endpoint="spf" data-mode="json"><div class="row g-3"><div class="col-md-4"><label class="form-label">Sending IP<input class="form-control" name="ip" required placeholder="192.0.2.1"></label></div><div class="col-md-4"><label class="form-label">Envelope sender<input class="form-control" name="sender" placeholder="sender@example.com"></label></div><div class="col-md-4"><label class="form-label">HELO identity<input class="form-control" name="helo" required placeholder="mail.example.com"></label></div></div><div class="d-flex gap-2 mt-3"><button class="btn btn-primary" type="submit">Run check</button><button class="btn btn-outline-secondary export-result" type="button" disabled>Export JSON</button></div></form><pre class="auth-output mt-3 mb-0 text-body" style="white-space:pre-wrap;overflow-wrap:anywhere" aria-live="polite"></pre></section><section class="card p-3 mb-3"><h2 class="h5">DKIM signature verification</h2><p class="text-body-secondary">Verify signatures using original message bytes and current DNS keys.</p><form class="auth-form" data-endpoint="dkim" data-mode="file"><label class="form-label w-100">Original EML file<input class="form-control" type="file" name="message" accept=".eml,message/rfc822,.txt" required></label><div class="d-flex gap-2 mt-3"><button class="btn btn-primary" type="submit">Run check</button><button class="btn btn-outline-secondary export-result" type="button" disabled>Export JSON</button></div></form><pre class="auth-output mt-3 mb-0 text-body" style="white-space:pre-wrap;overflow-wrap:anywhere" aria-live="polite"></pre></section><section class="card p-3 mb-3"><h2 class="h5">DMARC alignment simulation</h2><p class="text-body-secondary">Use supplied authentication results; this is not independent verification.</p><form class="auth-form" data-endpoint="alignment" data-mode="json"><div class="row g-3"><div class="col-md-4"><label class="form-label">From domain<input class="form-control" name="from_domain" required></label></div><div class="col-md-4"><label class="form-label">SPF domain<input class="form-control" name="spf_domain" ></label></div><div class="col-md-4"><label class="form-label">DKIM domain<input class="form-control" name="dkim_domain" ></label></div><div class="col-md-6"><label class="form-label">SPF alignment<select class="form-select" name="aspf"><option value="r">Relaxed</option><option value="s">Strict</option></select></label><div class="form-check"><label class="form-check-label"><input class="form-check-input" type="checkbox" name="spf_pass"> SPF authenticated</label></div></div><div class="col-md-6"><label class="form-label">DKIM alignment<select class="form-select" name="adkim"><option value="r">Relaxed</option><option value="s">Strict</option></select></label><div class="form-check"><label class="form-check-label"><input class="form-check-input" type="checkbox" name="dkim_pass"> DKIM authenticated</label></div></div></div><div class="d-flex gap-2 mt-3"><button class="btn btn-primary" type="submit">Run check</button><button class="btn btn-outline-secondary export-result" type="button" disabled>Export JSON</button></div></form><pre class="auth-output mt-3 mb-0 text-body" style="white-space:pre-wrap;overflow-wrap:anywhere" aria-live="polite"></pre></section><section class="card p-3 mb-3"><h2 class="h5">Received header analysis</h2><p class="text-body-secondary">Reported headers are untrusted and are not independently verified.</p><form class="auth-form" data-endpoint="headers" data-mode="file"><label class="form-label w-100">Original EML file<input class="form-control" type="file" name="message" accept=".eml,message/rfc822,.txt" required></label><div class="d-flex gap-2 mt-3"><button class="btn btn-primary" type="submit">Run check</button><button class="btn btn-outline-secondary export-result" type="button" disabled>Export JSON</button></div></form><pre class="auth-output mt-3 mb-0 text-body" style="white-space:pre-wrap;overflow-wrap:anywhere" aria-live="polite"></pre></section><section class="card p-3 mb-3"><h2 class="h5">Combined EML analysis</h2><p class="text-body-secondary">Compare current DNS and verified signatures with reported headers. Supply the original SMTP identities for independent SPF; otherwise SPF is not evaluated.</p><form class="auth-form" data-endpoint="analyze" data-mode="file"><label class="form-label w-100">Original EML file<input class="form-control" type="file" name="message" accept=".eml,message/rfc822,.txt" required></label><div class="row g-3"><div class="col-md-4"><label class="form-label">Sending IP<input class="form-control" name="ip" placeholder="192.0.2.1"></label></div><div class="col-md-4"><label class="form-label">Envelope sender<input class="form-control" name="sender" placeholder="sender@example.com"></label></div><div class="col-md-4"><label class="form-label">HELO identity<input class="form-control" name="helo" placeholder="mail.example.com"></label></div></div><div class="d-flex gap-2 mt-3"><button class="btn btn-primary" type="submit">Run check</button><button class="btn btn-outline-secondary export-result" type="button" disabled>Export JSON</button></div></form><pre class="auth-output mt-3 mb-0 text-body" style="white-space:pre-wrap;overflow-wrap:anywhere" aria-live="polite"></pre></section></div>
 {% endblock %}
 {% block extra_js %}
 <script>
@@ -60,6 +61,50 @@ document.getElementById('security-form').addEventListener('submit', async (event
     } finally {
         button.disabled = false;
     }
+});
+document.querySelectorAll('.auth-form').forEach(form => {
+    const output = form.parentElement.querySelector('.auth-output');
+    const run = form.querySelector('[type=submit]');
+    const exportButton = form.querySelector('.export-result');
+    let result = null;
+    form.addEventListener('submit', async event => {
+        event.preventDefault();
+        result = null;
+        exportButton.disabled = true;
+        run.disabled = true;
+        output.textContent = 'Checking…';
+        try {
+            const fields = new FormData(form);
+            const file = fields.get('message');
+            if (file instanceof File && file.size > 2 * 1024 * 1024) throw new Error('Message exceeds 2 MiB');
+            const options = {method: 'POST', body: fields};
+            if (form.dataset.mode === 'json') {
+                const data = Object.fromEntries(fields);
+                for (const key of ['spf_pass', 'dkim_pass']) {
+                    if (form.elements.namedItem(key)) data[key] = form.elements.namedItem(key).checked;
+                }
+                options.headers = {'Content-Type': 'application/json'};
+                options.body = JSON.stringify(data);
+            }
+            const response = await fetch('/api/email-security/' + form.dataset.endpoint, options);
+            result = await response.json();
+            output.textContent = JSON.stringify(result, null, 2);
+            exportButton.disabled = !response.ok || !result.success;
+        } catch (error) {
+            output.textContent = 'Check unavailable: ' + error.message;
+        } finally {
+            run.disabled = false;
+        }
+    });
+    exportButton.addEventListener('click', () => {
+        if (!result) return;
+        const url = URL.createObjectURL(new Blob([JSON.stringify(result, null, 2)], {type: 'application/json'}));
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'smtp-security-' + form.dataset.endpoint + '.json';
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
 });
 </script>
 {% endblock %}
