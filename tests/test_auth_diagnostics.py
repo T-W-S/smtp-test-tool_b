@@ -53,7 +53,8 @@ def test_real_dkim_signature_and_tampered_body():
         assert result["signatures"][0]["domain"] == "example.com"
         assert result["signatures"][0]["selector"] == "mail"
         assert resolve.call_args.args[0].rstrip(".") == "mail._domainkey.example.com"
-        assert verify_dkim(signed.replace(b"Original body", b"Modified body"))["signatures"][0]["verdict"] == "fail"
+        # dkimpy raises a validation error for a mismatched body hash.
+        assert verify_dkim(signed.replace(b"Original body", b"Modified body"))["signatures"][0]["verdict"] == "invalid_signature"
 
 
 def test_combined_analysis_does_not_trust_reported_pass():
