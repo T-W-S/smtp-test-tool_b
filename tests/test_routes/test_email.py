@@ -196,3 +196,19 @@ class TestGetTestData:
         assert response.status_code == 200
         data = response.get_json()
         assert data["success"] is False
+
+
+def test_attachment_size_limit(client, app, monkeypatch):
+    from io import BytesIO
+    TestSendEmailRoute()._setup_profile(app)
+    original = config_service.get_settings
+    monkeypatch.setattr(config_service, "get_settings", lambda: {**original(), "max_attachment_size_mb": 1})
+    with patch.object(app.extensions["smtp_service"], "send_email") as send:
+        response = client.post("/send_email", data={
+            "profile": "test-profile", "sender": "sender@example.com",
+            "recipients": "recipient@example.com", "subject": "Oversize",
+            "attachments": (BytesIO(b"x" * (1024 * 1024 + 1)), "large.txt"),
+        })
+        assert response.get_json()["success"] is False
+        assert "size limit" in response.get_json()["message"]
+        send.assert_not_called()

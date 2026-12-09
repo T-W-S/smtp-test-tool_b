@@ -136,6 +136,9 @@ def send_email():
                 {"success": False, "message": f"Profile {profile_name} not found"}
             )
 
+        settings = config_service.get_settings()
+        attachment_limit = int(settings.get("max_attachment_size_mb", 10)) * 1024 * 1024
+
         # File attachments
         attachments: list[str] = []
         attachment_dir = TemporaryDirectory(prefix="smtp-attachments-")
@@ -180,8 +183,10 @@ def send_email():
                 logger.exception("Failed to create special attachment: %s", e)
                 return jsonify({"success": False, "message": "Failed to create special attachment"})
 
-        # Application settings
-        settings = config_service.get_settings()
+        # Enforce the per-file limit for uploaded and generated attachments.
+        for attachment in attachments:
+            if Path(attachment).stat().st_size > attachment_limit:
+                return jsonify({"success": False, "message": "Attachment exceeds configured size limit"})
 
         # Custom headers
         custom_headers: dict[str, str] = {}
