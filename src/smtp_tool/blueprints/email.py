@@ -425,7 +425,7 @@ def get_test_data():
 def email_security_dns():
     from smtp_tool.services.dns_diagnostics import lookup_security
     try:
-        return jsonify(lookup_security(request.args.get("type", ""), request.args.get("domain", ""), request.args.get("selector", "")))
+        return jsonify(lookup_security(request.args.get("type", ""), request.args.get("domain", ""), request.args.get("selector", ""), modern=request.args.get("standard") == "9989"))
     except ValueError as exc:
         return jsonify({"success": False, "message": str(exc)}), 400
 
@@ -477,11 +477,11 @@ def email_security_alignment():
     data = request.get_json(silent=True)
     if not isinstance(data, dict):
         return jsonify({"success": False, "message": "Invalid input"}), 400
-    keys = ("from_domain", "spf_domain", "dkim_domain", "aspf", "adkim")
+    keys = ("from_domain", "spf_domain", "dkim_domain", "aspf", "adkim", "standard")
     if any(not isinstance(data.get(k, ""), str) for k in keys) or any(type(data.get(k)) is not bool for k in ("spf_pass", "dkim_pass")):
         return jsonify({"success": False, "message": "Invalid input"}), 400
     try:
-        return jsonify(evaluate_alignment(data.get("from_domain", ""), data.get("spf_domain", ""), data["spf_pass"], data.get("dkim_domain", ""), data["dkim_pass"], data.get("aspf", "r"), data.get("adkim", "r")))
+        return jsonify(evaluate_alignment(data.get("from_domain", ""), data.get("spf_domain", ""), data["spf_pass"], data.get("dkim_domain", ""), data["dkim_pass"], data.get("aspf", "r"), data.get("adkim", "r"), data.get("standard", "7489")))
     except ValueError as exc:
         return jsonify({"success": False, "message": str(exc)}), 400
 
@@ -495,6 +495,6 @@ def email_security_analyze():
     try:
         return jsonify(analyze_message(upload.stream.read(2 * 1024 * 1024 + 1),
                                        request.form.get("ip", ""), request.form.get("sender", ""),
-                                       request.form.get("helo", "")))
+                                       request.form.get("helo", ""), request.form.get("standard", "7489")))
     except ValueError as exc:
         return jsonify({"success": False, "message": str(exc)}), 400

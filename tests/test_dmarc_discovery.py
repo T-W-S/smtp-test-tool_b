@@ -33,3 +33,15 @@ def test_inheritance():
 
 def test_dns_error_not_missing():
     assert discover("example.com", lambda *_: {"status": "dns_error"})["status"] == "dns_error"
+
+
+def test_modern_alignment_uses_discovered_boundary():
+    from smtp_tool.services.auth_diagnostics import evaluate_alignment
+    def discovery(name):
+        return {"organizational_domain": "example.com"}
+    result = evaluate_alignment("mail.example.com", "bounce.example.com", True, "", False,
+                                standard="9989", discovery=discovery)
+    assert result["verdict"] == "pass"
+    assert result["standard"] == "RFC 9989"
+    assert evaluate_alignment("mail.example.com", "bounce.example.com", True, "", False,
+                              standard="9989", discovery=lambda _: {"status": "dns_error"})["verdict"] == "indeterminate"

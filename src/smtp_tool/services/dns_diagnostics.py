@@ -4,7 +4,7 @@ import dns.resolver
 import dns.exception
 
 
-def lookup_security(kind: str, domain: str, selector: str = "") -> dict:
+def lookup_security(kind: str, domain: str, selector: str = "", modern: bool = False) -> dict:
     domain = domain.strip().rstrip(".").lower()
     def valid_name(name):
         return len(name) <= 253 and all(re.fullmatch(r"[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?", label) for label in name.split("."))
@@ -41,6 +41,27 @@ def lookup_security(kind: str, domain: str, selector: str = "") -> dict:
             result["spf_alignment"] = tags.get("aspf", "r")
             if tags.get("p") not in {"none", "quarantine", "reject"}:
                 result["status"] = "invalid_policy"
+            if modern:
+                from urllib.parse import urlsplit
+                result.update(nonexistent_policy=tags.get("np"), psd=tags.get("psd"),
+                              testing=tags.get("t") == "y",
+                              deprecated_tags=[tag for tag in ("pct", "rf", "ri") if tag in tags])
+                policies = {"none", "quarantine", "reject"}
+                if any(tags.get(tag) not in policies for tag in ("p", "sp", "np") if tag in tags) or "p" not in tags:
+                    def valid_uri(uri):
+                        try:
+                            parsed = urlsplit(uri.strip())
+                            return bool(parsed.scheme and (parsed.path or parsed.netloc))
+                        except ValueError:
+                            return False
+                    if any(valid_uri(uri) for uri in tags.get("rua", "").split(",")):
+                        result.update(status="found", policy="none", subdomain_policy=None, nonexistent_policy=None,
+                                      policy_warning="Invalid policy tags; monitoring fallback")
+                    else:
+                        result["status"] = "invalid_policy"
+                for tag, field in (("aspf", "spf_alignment"), ("adkim", "dkim_alignment")):
+                    if result[field] not in ("r", "s"):
+                        result[field] = "r"
         else:
             result["key_type"] = tags.get("k", "rsa")
             result["status"] = "found" if tags.get("p") else ("revoked" if "p" in tags else "missing_key")

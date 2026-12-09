@@ -1,5 +1,7 @@
 """RFC 9989 DNS tree-walk primitives, independent of the legacy PSL mode."""
 from smtp_tool.services.dns_diagnostics import lookup_security
+import dns.resolver
+import dns.exception
 
 
 def walk_targets(domain):
@@ -14,7 +16,7 @@ def walk_targets(domain):
 
 def discover(domain, lookup=None):
     """Discover organizational and policy domains; preserve DNS uncertainty."""
-    lookup = lookup or lookup_security
+    lookup = lookup or (lambda kind, name: lookup_security(kind, name, modern=True))
     domain = domain.lower().rstrip(".")
     records = {}
     trace = []
@@ -25,7 +27,7 @@ def discover(domain, lookup=None):
         trace.append({"domain": target, "status": record["status"]})
         if record["status"] == "dns_error":
             return {"status": "dns_error", "trace": trace}
-        if record["status"] != "found":
+        if record["status"] not in ("found", "invalid_policy"):
             continue
         records[target] = record
         org = target
@@ -49,3 +51,16 @@ def inherited_policy(record, inherited, exists):
     if exists is None:
         return None
     return record.get("subdomain_policy" if exists else "nonexistent_policy") or record.get("policy")
+
+
+def domain_exists(domain):
+    """Distinguish NXDOMAIN from an existing name with no A record."""
+    try:
+        dns.resolver.resolve(domain + ".", "A", lifetime=2, search=False)
+        return True
+    except dns.resolver.NXDOMAIN:
+        return False
+    except dns.resolver.NoAnswer:
+        return True
+    except dns.exception.DNSException:
+        return None
