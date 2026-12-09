@@ -10,6 +10,16 @@ permissions:
   contents: read
 
 jobs:
+  checksum-bootstrap:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - name: Generate initial manifest
+        run: |
+          python3 tools/checksums.py
+          sha256sum -c SHA256SUMS
+          cat SHA256SUMS
+
   python-tests:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
