@@ -223,7 +223,7 @@ jobs:
         env:
           SMTP_BROWSER_URL: http://localhost:5001
         run: python -m pytest tests/browser -ra --browser chromium --screenshot only-on-failure --output test-results
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: browser-failures
@@ -265,7 +265,7 @@ jobs:
           PY
       - name: Retain audit evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: dependency-audit
           path: |
@@ -319,7 +319,7 @@ jobs:
           if test -f container-security.txt; then cat container-security.txt; fi
       - name: Retain scan evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: container-security
           path: |
@@ -349,7 +349,7 @@ jobs:
           cd dist
           sha256sum smtp-test-tool-candidate.tar.gz > SHA256SUMS
           sha256sum -c SHA256SUMS
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: candidate-source
           path: dist/
