@@ -54,6 +54,11 @@ def add_profile():
         if not profile_data["name"] or not profile_data["server"]:
             return _error_response("Profile name and server are required", is_ajax)
 
+        if not 1 <= profile_data["port"] <= 65535:
+            return _error_response("SMTP port must be between 1 and 65535", is_ajax)
+        if profile_data["use_tls"] and profile_data["use_ssl"]:
+            return _error_response("Choose either STARTTLS or implicit TLS, not both", is_ajax)
+
         result = config_service.add_profile(profile_data)
 
         if not result:
@@ -81,8 +86,10 @@ def add_profile():
 def delete_profile(name: str):
     """API endpoint to delete an SMTP profile."""
     try:
-        config_service.delete_profile(name)
-        flash(f"Profile {name} deleted successfully", "success")
+        if config_service.delete_profile(name):
+            flash(f"Profile {name} deleted successfully", "success")
+        else:
+            flash(f"Profile {name} could not be deleted", "danger")
         return redirect(url_for("settings_bp.settings_page"))
     except Exception as e:
         logger.exception("Error deleting profile")
