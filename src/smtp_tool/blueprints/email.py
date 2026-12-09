@@ -159,10 +159,9 @@ def send_email():
                 attachment_data = json.loads(special_attachment)
                 attachment_type = attachment_data.get("type")
 
-                if attachment_type == "pdf":
+                if attachment_type == "pdf" and attachment_data.get("malformed") is True and not attachment_data.get("active_content"):
                     filename, data = smtp_service.create_pdf_attachment(
-                        malformed=attachment_data.get("malformed", False),
-                        active_content=attachment_data.get("active_content", False),
+                        malformed=True,
                     )
                     temp_path = str(attachment_path(filename))
                     with open(temp_path, "wb") as f:
@@ -175,8 +174,11 @@ def send_email():
                     with open(temp_path, "wb") as f:
                         f.write(data)
                     attachments.append(temp_path)
+                else:
+                    return jsonify({"success": False, "message": "Unsupported special attachment"})
             except Exception as e:
                 logger.exception("Failed to create special attachment: %s", e)
+                return jsonify({"success": False, "message": "Failed to create special attachment"})
 
         # Application settings
         settings = config_service.get_settings()
@@ -356,20 +358,7 @@ def get_test_data():
             "body_type": "plain",
         }
 
-        if test_type == "pdf":
-            test_data.update(
-                {
-                    "subject": "PDF Attachment Test",
-                    "body": "This email contains a standard PDF attachment generated for testing purposes.",
-                    "special_attachment": {
-                        "type": "pdf",
-                        "malformed": False,
-                        "active_content": False,
-                    },
-                }
-            )
-
-        elif test_type == "pdf-malformed":
+        if test_type == "pdf-malformed":
             test_data.update(
                 {
                     "subject": "Malformed PDF Test",
@@ -377,20 +366,6 @@ def get_test_data():
                     "special_attachment": {
                         "type": "pdf",
                         "malformed": True,
-                        "active_content": False,
-                    },
-                }
-            )
-
-        elif test_type == "pdf-active":
-            test_data.update(
-                {
-                    "subject": "PDF with Active Content Test",
-                    "body": "This email contains a PDF with simulated active content (JavaScript) for testing security policies.",
-                    "special_attachment": {
-                        "type": "pdf",
-                        "malformed": False,
-                        "active_content": True,
                     },
                 }
             )

@@ -378,13 +378,6 @@ class TestAttachmentHelpers:
         assert isinstance(data, bytes)
         assert b"intentionally malformed" in data
 
-    def test_create_pdf_attachment_active_content(self, smtp_service):
-        filename, data = smtp_service.create_pdf_attachment(active_content=True)
-        assert filename == "test.pdf"
-        assert isinstance(data, bytes)
-        # Active content PDFs should still be valid PDF data
-        assert len(data) > 0
-
     def test_create_spf_test_email(self, smtp_service):
         result = smtp_service.create_spf_test_email("target@example.com")
         assert result["sender"] == "spf-test@gmail.com"

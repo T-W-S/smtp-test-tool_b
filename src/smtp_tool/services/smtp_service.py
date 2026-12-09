@@ -383,7 +383,6 @@ class SMTPService:
         self,
         filename: str = "test.pdf",
         malformed: bool = False,
-        active_content: bool = False,
     ) -> tuple[str, bytes]:
         buffer = BytesIO()
 
@@ -396,33 +395,6 @@ class SMTPService:
             pdf = canvas.Canvas(buffer, pagesize=letter)
             pdf.drawString(100, 750, "Test PDF Document")
             pdf.drawString(100, 700, "Generated for SMTP Testing")
-
-            if active_content:
-                pdf.setFillColorRGB(1, 0, 0)
-                pdf.drawString(100, 650, "WARNING: This PDF contains simulated active content!")
-                pdf.setFillColorRGB(0, 0, 0)
-                pdf.drawString(100, 630, "This PDF simulates having JavaScript that would:")
-                pdf.drawString(120, 610, "- Auto-execute when the document is opened")
-                pdf.drawString(120, 590, "- Potentially access network resources")
-                pdf.drawString(120, 570, "- Could attempt to exploit reader vulnerabilities")
-
-                pdf.setFillColorRGB(1, 0, 0)
-                pdf.rect(100, 500, 200, 40, fill=1)
-                pdf.setFillColorRGB(1, 1, 1)
-                pdf.drawString(125, 520, "SIMULATED MALICIOUS BUTTON")
-
-                pdf.setAuthor("SMTP Testing Tool - Security Test")
-                pdf.setTitle("TEST - PDF with Active Content")
-                pdf.setSubject("SECURITY TEST - JavaScript simulation")
-                pdf.setKeywords("security test javascript active content")
-
-                # OpenAction triggers email security systems to flag the PDF
-                buffer.write(
-                    b"%OpenAction <</S/JavaScript/JS(app.alert("
-                    b"'This is a simulated JavaScript alert. "
-                    b"In a real malicious PDF, arbitrary code could run here."
-                    b"\\nThis file is used for testing email security systems.'))>>"
-                )
 
             pdf.save()
 

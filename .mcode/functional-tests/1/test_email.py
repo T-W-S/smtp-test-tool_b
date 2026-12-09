@@ -20,21 +20,6 @@ class TestMainPage:
 class TestGetTestData:
     """GET /get_test_data -- retrieve test email data."""
 
-    def test_get_pdf_test_data(self):
-        resp = requests.get(
-            f"{BASE_URL}/get_test_data",
-            params={"test_type": "pdf"},
-            timeout=10,
-        )
-        assert resp.status_code == 200
-        body = resp.json()
-        assert body["success"] is True
-        assert "test_data" in body
-        td = body["test_data"]
-        assert td["subject"] == "PDF Attachment Test"
-        assert "special_attachment" in td
-        assert td["special_attachment"]["type"] == "pdf"
-
     def test_get_eicar_test_data(self):
         resp = requests.get(
             f"{BASE_URL}/get_test_data",
@@ -61,19 +46,6 @@ class TestGetTestData:
         assert td["subject"] == "Malformed PDF Test"
         assert td["special_attachment"]["malformed"] is True
 
-    def test_get_pdf_active_test_data(self):
-        resp = requests.get(
-            f"{BASE_URL}/get_test_data",
-            params={"test_type": "pdf-active"},
-            timeout=10,
-        )
-        assert resp.status_code == 200
-        body = resp.json()
-        assert body["success"] is True
-        td = body["test_data"]
-        assert td["subject"] == "PDF with Active Content Test"
-        assert td["special_attachment"]["active_content"] is True
-
     def test_get_spf_test_data(self):
         resp = requests.get(
             f"{BASE_URL}/get_test_data",
@@ -99,7 +71,7 @@ class TestGetTestData:
     def test_get_test_data_with_recipient(self):
         resp = requests.get(
             f"{BASE_URL}/get_test_data",
-            params={"test_type": "pdf", "recipient": "custom@example.com"},
+            params={"test_type": "pdf-malformed", "recipient": "custom@example.com"},
             timeout=10,
         )
         assert resp.status_code == 200

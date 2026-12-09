@@ -565,17 +565,7 @@
                 let attachmentName = '';
                 switch (aType) {
                   case 'pdf':
-                    attachmentName = td.special_attachment.malformed
-                      ? 'Malformed PDF'
-                      : td.special_attachment.active_content
-                        ? 'PDF with Active Content'
-                        : 'PDF';
-                    break;
-                  case 'docx':
-                    attachmentName = 'DOCX Document';
-                    break;
-                  case 'xlsx':
-                    attachmentName = 'Excel Spreadsheet';
+                    attachmentName = 'Malformed PDF';
                     break;
                   case 'eicar':
                     attachmentName = 'EICAR Test File';
@@ -592,7 +582,6 @@
 
                   if (
                     aType === 'eicar' ||
-                    (aType === 'pdf' && td.special_attachment.active_content) ||
                     td.special_attachment.malformed
                   ) {
                     badge.classList.remove('bg-info');

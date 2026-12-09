@@ -181,8 +181,8 @@ class TestGetTestData:
         assert data["success"] is True
         assert "EICAR" in data["test_data"]["subject"]
 
-    def test_get_test_data_pdf(self, client):
-        response = client.get("/get_test_data?test_type=pdf")
+    def test_get_test_data_malformed_pdf(self, client):
+        response = client.get("/get_test_data?test_type=pdf-malformed")
         assert response.status_code == 200
         data = response.get_json()
         assert data["success"] is True
