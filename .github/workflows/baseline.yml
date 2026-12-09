@@ -10,15 +10,14 @@ permissions:
   contents: read
 
 jobs:
-  checksum-bootstrap:
+  checksum-verification:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
-      - name: Generate initial manifest
+      - name: Verify committed manifest
         run: |
-          python3 tools/checksums.py
+          python3 tools/checksums.py --check
           sha256sum -c SHA256SUMS
-          cat SHA256SUMS
 
   python-tests:
     runs-on: ubuntu-24.04
