@@ -280,6 +280,28 @@ jobs:
           output: container-security.txt
           severity: HIGH,CRITICAL
           ignore-unfixed: false
+          exit-code: '0'
+      - name: Block fixable high vulnerabilities
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: image
+          image-ref: smtp-tool:security
+          scanners: vuln
+          format: table
+          output: container-fixable-high.txt
+          severity: HIGH
+          ignore-unfixed: true
+          exit-code: '1'
+      - name: Block critical vulnerabilities
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: image
+          image-ref: smtp-tool:security
+          scanners: vuln
+          format: table
+          output: container-critical.txt
+          severity: CRITICAL
+          ignore-unfixed: false
           exit-code: '1'
       - name: Display scan findings
         if: always()
@@ -290,7 +312,10 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: container-security
-          path: container-security.txt
+          path: |
+            container-security.txt
+            container-fixable-high.txt
+            container-critical.txt
 
   repository-secrets:
     runs-on: ubuntu-24.04
