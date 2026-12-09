@@ -9,6 +9,9 @@ import socket
 import time
 from datetime import datetime
 from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from werkzeug.utils import secure_filename
 
 from flask import (
     Blueprint,
@@ -95,6 +98,7 @@ def send_email():
     if body_type == "html":
         logger.info("Processing HTML email")
 
+    attachment_dir = None
     try:
         profile_name = request.form.get("profile")
         sender = request.form.get("sender", "")
@@ -134,11 +138,17 @@ def send_email():
 
         # File attachments
         attachments: list[str] = []
+        attachment_dir = TemporaryDirectory(prefix="smtp-attachments-")
+
+        def attachment_path(filename: str) -> Path:
+            directory = Path(attachment_dir.name) / str(len(attachments))
+            directory.mkdir()
+            return directory / (secure_filename(filename) or "attachment")
         if "attachments" in request.files:
             files = request.files.getlist("attachments")
             for file in files:
                 if file.filename:
-                    temp_path = str(Path("/tmp") / file.filename)
+                    temp_path = str(attachment_path(file.filename))
                     file.save(temp_path)
                     attachments.append(temp_path)
 
@@ -154,14 +164,14 @@ def send_email():
                         malformed=attachment_data.get("malformed", False),
                         active_content=attachment_data.get("active_content", False),
                     )
-                    temp_path = str(Path("/tmp") / filename)
+                    temp_path = str(attachment_path(filename))
                     with open(temp_path, "wb") as f:
                         f.write(data)
                     attachments.append(temp_path)
 
                 elif attachment_type == "eicar":
                     filename, data = smtp_service.create_eicar_attachment()
-                    temp_path = str(Path("/tmp") / filename)
+                    temp_path = str(attachment_path(filename))
                     with open(temp_path, "wb") as f:
                         f.write(data)
                     attachments.append(temp_path)
@@ -201,11 +211,6 @@ def send_email():
             custom_headers=custom_headers,
             no_tls_verify=profile.get("no_tls_verify", False),
         )
-
-        # Clean up temporary files
-        for attachment in attachments:
-            if Path(attachment).exists():
-                Path(attachment).unlink(missing_ok=True)
 
         if result["success"]:
             log_entry: dict = {
@@ -279,6 +284,9 @@ def send_email():
             "result": exception_result,
         }
         return jsonify(exception_result)
+    finally:
+        if attachment_dir is not None:
+            attachment_dir.cleanup()
 
 
 # -----------------------------------------------------------------------
