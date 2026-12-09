@@ -277,6 +277,9 @@ document.addEventListener('DOMContentLoaded', function() {
             var logSmtpTrafficEl = document.getElementById('logSmtpTraffic');
             if (log.smtp_log && log.smtp_log.length > 0) {
                 var formattedLog = log.smtp_log.map(function(line) {
+                    // Modern transcripts are already sanitised and timestamped.
+                    if (/\bCLIENT:/.test(line)) return '→ ' + line;
+                    if (/\bSERVER:/.test(line)) return '← ' + line;
                     // Clean up the line first - remove b' prefixes and escape sequences
                     var cleanLine = line
                         .replace(/^b'/, '')  // Remove b' prefix
@@ -324,18 +327,6 @@ document.addEventListener('DOMContentLoaded', function() {
                         return '   ' + cleanLine;
                     }
                 }).join('\n');
-
-                // Further clean up the formatted log for better presentation
-                formattedLog = formattedLog
-                    .replace(/Content-Type:/g, '\nContent-Type:')
-                    .replace(/MIME-Version:/g, '\nMIME-Version:')
-                    .replace(/From:/g, '\nFrom:')
-                    .replace(/To:/g, '\nTo:')
-                    .replace(/Subject:/g, '\nSubject:')
-                    .replace(/Date:/g, '\nDate:')
-                    .replace(/Message-ID:/g, '\nMessage-ID:')
-                    .replace(/Content-Disposition:/g, '\nContent-Disposition:')
-                    .replace(/--===============/g, '\n--===============');
 
                 logSmtpTrafficEl.textContent = formattedLog;
             } else {

@@ -104,7 +104,7 @@ def evaluate_alignment(from_domain: str, spf_domain: str, spf_pass: bool,
     uncertain = (spf_pass and spf_aligned is None) or (dkim_pass and dkim_aligned is None)
     return {"success": True, "source": "user_supplied_authentication_inputs",
             "spf_aligned": spf_aligned, "dkim_aligned": dkim_aligned,
-            "verdict": "indeterminate" if uncertain else ("pass" if (spf_pass and spf_aligned) or (dkim_pass and dkim_aligned) else "fail"),
+            "verdict": "pass" if (spf_pass and spf_aligned) or (dkim_pass and dkim_aligned) else ("indeterminate" if uncertain else "fail"),
             "standard": "RFC " + standard,
             "aspf": aspf, "adkim": adkim}
 

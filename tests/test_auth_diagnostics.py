@@ -95,3 +95,11 @@ def test_effective_subdomain_policy():
         result = analyze_message(raw)
         assert result["policy_domain"] == "mail.example.com"
         assert result["effective_policy"] == "reject"
+
+
+def test_aligned_pass_takes_precedence_over_dns_uncertainty():
+    from smtp_tool.services.auth_diagnostics import evaluate_alignment
+    result = evaluate_alignment("example.com", "example.com", True,
+                                "other.example.net", True, standard="9989",
+                                discovery=lambda domain: {"status": "dns_error"})
+    assert result["verdict"] == "pass"

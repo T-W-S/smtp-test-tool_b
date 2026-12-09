@@ -337,3 +337,19 @@ jobs:
       - name: Scan reachable Git history
         run: |
           docker run --rm -v "$PWD:/repo:ro" zricethezav/gitleaks:v8.24.3 git /repo --redact=100 --no-banner
+
+  release-integrity:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build and verify candidate source archive
+        run: |
+          mkdir -p dist
+          git archive --format=tar.gz --prefix=smtp-test-tool/ HEAD > dist/smtp-test-tool-candidate.tar.gz
+          cd dist
+          sha256sum smtp-test-tool-candidate.tar.gz > SHA256SUMS
+          sha256sum -c SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: candidate-source
+          path: dist/
