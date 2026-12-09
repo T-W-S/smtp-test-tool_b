@@ -922,3 +922,12 @@ select.form-select {
     [data-sidebar="collapsed"] .dashboard-nav i { margin-inline: 0 !important; }
     [data-sidebar="collapsed"] .dashboard-nav .btn { padding-inline: .25rem; }
 }
+
+/* Neutral controls and tables, consistent with the logs workspace. */
+.dashboard-shell .table { --bs-table-striped-bg: var(--smtp-glass-bg); }
+.dashboard-shell .table-striped > tbody > tr:nth-of-type(odd) > * { --bs-table-bg-type: var(--smtp-glass-bg); }
+.dashboard-shell .btn-outline-secondary { color: var(--bs-body-color); border-color: var(--smtp-glass-border); background: transparent; box-shadow: none; }
+.dashboard-shell .btn-outline-secondary:hover, .dashboard-shell .btn-outline-secondary:focus-visible { background: var(--bs-tertiary-bg); color: var(--bs-body-color); border-color: var(--bs-secondary-color); }
+.dashboard-shell .special-test.active { background: var(--smtp-primary); color: white; border-color: var(--smtp-primary); }
+.dashboard-shell .alert-info { background: #1e3047; color: #dbeafe; border: 1px solid #344b65; box-shadow: none; }
+[data-bs-theme="light"] .dashboard-shell .alert-info { background: #eff6ff; color: #1e40af; border-color: #bfdbfe; }
