@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Email Security{% endblock %}
+{% block content %}
+<h1 class="h3 mb-2">Email security diagnostics</h1>
+<p class="text-body-secondary">Inspect published DNS records. These lookups do not establish message authentication results.</p>
+<form id="security-form" class="card p-3 mb-4">
+  <div class="row g-3 align-items-end">
+    <div class="col-md-5"><label for="security-domain" class="form-label">Domain</label><input id="security-domain" class="form-control" required placeholder="example.com" maxlength="253"></div>
+    <div class="col-md-3"><label for="security-selector" class="form-label">DKIM selector (optional)</label><input id="security-selector" class="form-control" placeholder="mail" maxlength="253"></div>
+    <div class="col-md-4"><button class="btn btn-primary w-100" type="submit">Check DNS records</button></div>
+  </div>
+</form>
+<div id="security-results" class="row g-3" aria-live="polite"></div>
+{% endblock %}
+{% block extra_js %}
+<script>
+document.getElementById('security-form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const button = form.querySelector('button');
+    const results = document.getElementById('security-results');
+    const domain = document.getElementById('security-domain').value.trim();
+    const selector = document.getElementById('security-selector').value.trim();
+    button.disabled = true;
+    results.replaceChildren();
+    try {
+        await Promise.all(['spf', 'dkim', 'dmarc'].map(async type => {
+            const column = document.createElement('div');
+            column.className = 'col-lg-4';
+            const card = document.createElement('section');
+            card.className = 'card p-3 h-100';
+            const title = document.createElement('h2');
+            title.className = 'h5';
+            title.textContent = type.toUpperCase();
+            const output = document.createElement('div');
+            output.style.overflowWrap = 'anywhere';
+            output.style.whiteSpace = 'pre-wrap';
+            output.textContent = 'Checking…';
+            card.append(title, output);
+            column.append(card);
+            results.append(column);
+            if (type === 'dkim' && !selector) {
+                output.textContent = 'Enter a selector to check DKIM.';
+                return;
+            }
+            try {
+                const query = new URLSearchParams({type, domain, selector});
+                const response = await fetch('/api/email-security/dns?' + query);
+                const data = await response.json();
+                const details = ['Status: ' + (data.status || data.message || 'Unknown')];
+                for (const key of ['name','policy','subdomain_policy','dkim_alignment','spf_alignment','key_type']) {
+                    if (data[key] != null) details.push(key.replaceAll('_',' ') + ': ' + data[key]);
+                }
+                for (const record of data.records || []) details.push(record);
+                output.textContent = details.join('\n\n');
+            } catch {
+                output.textContent = 'Lookup unavailable.';
+            }
+        }));
+    } finally {
+        button.disabled = false;
+    }
+});
+</script>
+{% endblock %}

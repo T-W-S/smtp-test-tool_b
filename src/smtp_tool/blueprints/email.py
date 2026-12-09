@@ -424,3 +424,8 @@ def email_security_dns():
         return jsonify(lookup_security(request.args.get("type", ""), request.args.get("domain", ""), request.args.get("selector", "")))
     except ValueError as exc:
         return jsonify({"success": False, "message": str(exc)}), 400
+
+
+@email_bp.get("/email-security")
+def email_security_page():
+    return render_template("email_security.html")
