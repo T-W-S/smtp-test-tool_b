@@ -5,11 +5,11 @@
 {% block content %}
 <div class="row">
     <div class="col-lg-12 mb-4">
-        <div class="card shadow">
-            <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+        <div class="card logs-card">
+            <div class="card-header logs-header d-flex flex-wrap gap-2 justify-content-between align-items-center">
                 <h5 class="mb-0"><i class="fas fa-history me-2"></i>Email Sending Logs</h5>
                 <form id="clearLogsForm" action="{{ url_for('logs.clear_logs') }}" method="post">
-                    <button type="submit" class="btn btn-light btn-sm">
+                    <button type="submit" class="btn btn-outline-danger btn-sm">
                         <i class="fas fa-trash me-1"></i>Clear Logs
                     </button>
                 </form>
@@ -21,7 +21,7 @@
                 </div>
                 {% else %}
                 <div class="table-responsive">
-                    <table class="table table-hover table-striped">
+                    <table class="table table-hover logs-table align-middle mb-0">
                         <thead>
                             <tr>
                                 <th>Timestamp</th>
@@ -35,7 +35,7 @@
                         </thead>
                         <tbody>
                             {% for log in log_entries|reverse %}
-                            <tr class="{% if log.status == 'Success' %}table-success{% else %}table-danger{% endif %}">
+                            <tr>
                                 <td>{{ log.timestamp }}</td>
                                 <td>{{ log.profile }}</td>
                                 <td>{{ log.sender }}</td>
@@ -51,13 +51,15 @@
                                 </td>
                                 <td>
                                     {% if log.status == 'Success' %}
-                                    <span class="badge bg-success">Success</span>
+                                    <span class="badge text-bg-success">Accepted</span>
+                                    {% elif log.status == 'Partial' %}
+                                    <span class="badge text-bg-warning">Partial</span>
                                     {% else %}
                                     <span class="badge bg-danger">Failed</span>
                                     {% endif %}
                                 </td>
                                 <td>
-                                    <button class="btn btn-sm btn-info view-log" data-log-index="{{ loop.index0 }}">
+                                    <button class="btn btn-sm btn-outline-secondary view-log" aria-label="View log details" title="View log details" data-log-index="{{ loop.index0 }}">
                                         <i class="fas fa-info-circle"></i>
                                     </button>
                                 </td>
@@ -145,7 +147,7 @@
                                 <div class="card-header bg-secondary text-white">
                                     <h6 class="mb-0"><i class="fas fa-exchange-alt me-2"></i>SMTP Conversation</h6>
                                 </div>
-                                <div class="card-body bg-dark text-light p-3">
+                                <div class="card-body log-transcript p-3">
                                     <pre id="logSmtpTraffic" class="mb-0" style="white-space: pre-wrap; font-size: 0.85rem; line-height: 1.4; color: var(--smtp-text-light);">No SMTP traffic data available</pre>
                                 </div>
                             </div>
@@ -204,11 +206,11 @@ document.addEventListener('DOMContentLoaded', function() {
             var errorTab = document.getElementById('error-tab');
 
             if (log.status === 'Success') {
-                logStatusEl.innerHTML = '<span class="badge bg-success">Success</span>';
+                logStatusEl.innerHTML = '<span class="badge text-bg-success">Accepted</span>';
                 // Hide error tab
                 errorTabItem.style.display = 'none';
             } else {
-                logStatusEl.innerHTML = '<span class="badge bg-danger">Failed</span>';
+                logStatusEl.innerHTML = log.status === 'Partial' ? '<span class="badge text-bg-warning">Partial</span>' : '<span class="badge text-bg-danger">Failed</span>';
                 document.getElementById('logError').textContent = log.error || 'Unknown error';
                 // Show error tab
                 errorTabItem.style.display = '';
@@ -216,6 +218,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 new bootstrap.Tab(errorTab).show();
             }
 
+            document.getElementById('retryEmailButton').disabled = log.status === 'Partial';
             // Recipients
             var logRecipientsEl = document.getElementById('logRecipients');
             logRecipientsEl.innerHTML = '';
@@ -274,6 +277,9 @@ document.addEventListener('DOMContentLoaded', function() {
             var logSmtpTrafficEl = document.getElementById('logSmtpTraffic');
             if (log.smtp_log && log.smtp_log.length > 0) {
                 var formattedLog = log.smtp_log.map(function(line) {
+                    // Modern transcripts are already sanitised and timestamped.
+                    if (/\bCLIENT:/.test(line)) return '→ ' + line;
+                    if (/\bSERVER:/.test(line)) return '← ' + line;
                     // Clean up the line first - remove b' prefixes and escape sequences
                     var cleanLine = line
                         .replace(/^b'/, '')  // Remove b' prefix
@@ -322,18 +328,6 @@ document.addEventListener('DOMContentLoaded', function() {
                     }
                 }).join('\n');
 
-                // Further clean up the formatted log for better presentation
-                formattedLog = formattedLog
-                    .replace(/Content-Type:/g, '\nContent-Type:')
-                    .replace(/MIME-Version:/g, '\nMIME-Version:')
-                    .replace(/From:/g, '\nFrom:')
-                    .replace(/To:/g, '\nTo:')
-                    .replace(/Subject:/g, '\nSubject:')
-                    .replace(/Date:/g, '\nDate:')
-                    .replace(/Message-ID:/g, '\nMessage-ID:')
-                    .replace(/Content-Disposition:/g, '\nContent-Disposition:')
-                    .replace(/--===============/g, '\n--===============');
-
                 logSmtpTrafficEl.textContent = formattedLog;
             } else {
                 logSmtpTrafficEl.textContent = 'No SMTP traffic data available';
@@ -362,7 +356,7 @@ document.addEventListener('DOMContentLoaded', function() {
         if (!isNaN(index)) {
             var log = logEntries[logEntries.length - 1 - index];
 
-            if (log) {
+            if (log && log.status !== 'Partial') {
                 // Create form to retry the email
                 var form = document.createElement('form');
                 form.method = 'GET';
@@ -433,7 +427,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     clearForm.submit();
                 });
             } else {
-                clearForm.submit();
+                if (window.confirm('Clear all email logs?')) clearForm.submit();
             }
         });
     }

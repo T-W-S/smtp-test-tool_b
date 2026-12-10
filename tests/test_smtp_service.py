@@ -6,7 +6,26 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from smtp_tool.services.smtp_service import EICAR_STRING, SMTPService
+from smtp_tool.services.smtp_service import EICAR_STRING, SMTPService, _parse_capabilities
+
+
+
+
+def test_parse_ehlo_multiline_bytes():
+    response = b"smtp.example.com" + bytes([10]) + b"SIZE 10485760" + bytes([10]) + b"AUTH PLAIN LOGIN"
+    assert _parse_capabilities(response) == [
+        "smtp.example.com", "SIZE 10485760", "AUTH PLAIN LOGIN",
+    ]
+
+
+def test_parse_ehlo_list_of_bytes():
+    assert _parse_capabilities([b"smtp.example.com", b"SIZE 10485760", b"AUTH PLAIN LOGIN"]) == [
+        "smtp.example.com", "SIZE 10485760", "AUTH PLAIN LOGIN",
+    ]
+
+
+def test_parse_ehlo_non_utf8():
+    assert _parse_capabilities(b"SMTP" + bytes([255])) == ["SMTP" + "\uFFFD"]
 
 
 @pytest.fixture()
@@ -25,6 +44,7 @@ class TestSendEmail:
     @patch("smtp_tool.services.smtp_service.smtplib.SMTP")
     def test_send_email_success(self, mock_smtp_cls, smtp_service):
         mock_smtp = MagicMock()
+        mock_smtp.sendmail.return_value = {}
         mock_smtp_cls.return_value = mock_smtp
         mock_smtp._print_debug = MagicMock()
 
@@ -49,6 +69,7 @@ class TestSendEmail:
     @patch("smtp_tool.services.smtp_service.smtplib.SMTP")
     def test_send_email_with_authentication(self, mock_smtp_cls, smtp_service):
         mock_smtp = MagicMock()
+        mock_smtp.sendmail.return_value = {}
         mock_smtp_cls.return_value = mock_smtp
         mock_smtp._print_debug = MagicMock()
         mock_smtp.esmtp_features = {"auth": "PLAIN LOGIN"}
@@ -72,6 +93,7 @@ class TestSendEmail:
     @patch("smtp_tool.services.smtp_service.smtplib.SMTP")
     def test_send_email_with_starttls(self, mock_smtp_cls, smtp_service):
         mock_smtp = MagicMock()
+        mock_smtp.sendmail.return_value = {}
         mock_smtp_cls.return_value = mock_smtp
         mock_smtp._print_debug = MagicMock()
         mock_smtp.sock = MagicMock()
@@ -98,6 +120,7 @@ class TestSendEmail:
     @patch("smtp_tool.services.smtp_service.smtplib.SMTP_SSL")
     def test_send_email_with_ssl(self, mock_smtp_ssl_cls, smtp_service):
         mock_smtp = MagicMock()
+        mock_smtp.sendmail.return_value = {}
         mock_smtp_ssl_cls.return_value = mock_smtp
         mock_smtp._print_debug = MagicMock()
         mock_smtp.sock = MagicMock()
@@ -125,6 +148,7 @@ class TestSendEmail:
     @patch("smtp_tool.services.smtp_service.smtplib.SMTP")
     def test_send_email_with_cc_bcc(self, mock_smtp_cls, smtp_service):
         mock_smtp = MagicMock()
+        mock_smtp.sendmail.return_value = {}
         mock_smtp_cls.return_value = mock_smtp
         mock_smtp._print_debug = MagicMock()
 
@@ -154,6 +178,7 @@ class TestSendEmail:
     @patch("smtp_tool.services.smtp_service.smtplib.SMTP")
     def test_send_email_html_body(self, mock_smtp_cls, smtp_service):
         mock_smtp = MagicMock()
+        mock_smtp.sendmail.return_value = {}
         mock_smtp_cls.return_value = mock_smtp
         mock_smtp._print_debug = MagicMock()
 
@@ -176,6 +201,7 @@ class TestSendEmail:
     @patch("smtp_tool.services.smtp_service.smtplib.SMTP")
     def test_send_email_custom_headers(self, mock_smtp_cls, smtp_service):
         mock_smtp = MagicMock()
+        mock_smtp.sendmail.return_value = {}
         mock_smtp_cls.return_value = mock_smtp
         mock_smtp._print_debug = MagicMock()
 
@@ -219,6 +245,7 @@ class TestSendEmail:
     @patch("smtp_tool.services.smtp_service.smtplib.SMTP")
     def test_send_email_with_ehlo(self, mock_smtp_cls, smtp_service):
         mock_smtp = MagicMock()
+        mock_smtp.sendmail.return_value = {}
         mock_smtp_cls.return_value = mock_smtp
         mock_smtp._print_debug = MagicMock()
         mock_smtp.esmtp_features = {"size": "10485760", "auth": "PLAIN"}
@@ -252,6 +279,7 @@ class TestTestConnection:
     @patch("smtp_tool.services.smtp_service.smtplib.SMTP")
     def test_connection_success(self, mock_smtp_cls, smtp_service):
         mock_smtp = MagicMock()
+        mock_smtp.sendmail.return_value = {}
         mock_smtp_cls.return_value = mock_smtp
         mock_smtp._print_debug = MagicMock()
         mock_smtp.ehlo.return_value = (
@@ -292,6 +320,7 @@ class TestTestConnection:
     @patch("smtp_tool.services.smtp_service.smtplib.SMTP_SSL")
     def test_connection_ssl(self, mock_smtp_ssl_cls, smtp_service):
         mock_smtp = MagicMock()
+        mock_smtp.sendmail.return_value = {}
         mock_smtp_ssl_cls.return_value = mock_smtp
         mock_smtp._print_debug = MagicMock()
         mock_smtp.ehlo.return_value = (250, [b"OK"])
@@ -311,6 +340,7 @@ class TestTestConnection:
     @patch("smtp_tool.services.smtp_service.smtplib.SMTP")
     def test_connection_with_auth(self, mock_smtp_cls, smtp_service):
         mock_smtp = MagicMock()
+        mock_smtp.sendmail.return_value = {}
         mock_smtp_cls.return_value = mock_smtp
         mock_smtp._print_debug = MagicMock()
         mock_smtp.ehlo.return_value = (250, [b"OK"])
@@ -330,6 +360,7 @@ class TestTestConnection:
     @patch("smtp_tool.services.smtp_service.smtplib.SMTP")
     def test_connection_with_starttls(self, mock_smtp_cls, smtp_service):
         mock_smtp = MagicMock()
+        mock_smtp.sendmail.return_value = {}
         mock_smtp_cls.return_value = mock_smtp
         mock_smtp._print_debug = MagicMock()
         mock_smtp.ehlo.return_value = (250, [b"OK"])
@@ -378,19 +409,106 @@ class TestAttachmentHelpers:
         assert isinstance(data, bytes)
         assert b"intentionally malformed" in data
 
-    def test_create_pdf_attachment_active_content(self, smtp_service):
-        filename, data = smtp_service.create_pdf_attachment(active_content=True)
-        assert filename == "test.pdf"
-        assert isinstance(data, bytes)
-        # Active content PDFs should still be valid PDF data
-        assert len(data) > 0
-
     def test_create_spf_test_email(self, smtp_service):
         result = smtp_service.create_spf_test_email("target@example.com")
-        assert result["sender"] == "spf-test@gmail.com"
+        assert result["sender"] == "spf-test@example.com"
         assert result["recipients"] == ["target@example.com"]
         assert result["subject"] == "SPF Test Email"
         assert result["body_type"] == "plain"
         assert "SPF" in result["body"]
         assert "custom_headers" in result
         assert result["custom_headers"]["X-SMTP-Test"] == "SPF-Test"
+
+
+@patch("smtp_tool.services.smtp_service.smtplib.SMTP")
+def test_partial_recipient_acceptance(mock_smtp_cls, smtp_service):
+    mock_smtp = mock_smtp_cls.return_value
+    mock_smtp.sendmail.return_value = {"rejected@example.com": (550, b"Mailbox unavailable")}
+    result = smtp_service.send_email(
+        server="smtp.example.com", port=25, use_tls=False, use_ssl=False,
+        username="", password="", sender="sender@example.com",
+        recipients=["accepted@example.com", "rejected@example.com"],
+        subject="Partial acceptance", body="Test",
+    )
+    assert result["success"] is False
+    assert result["partial"] is True
+    assert result["accepted_recipients"] == ["accepted@example.com"]
+    assert result["rejected_recipients"] == {
+        "rejected@example.com": {"code": 550, "response": "Mailbox unavailable"}
+    }
+
+
+@pytest.mark.parametrize("replies, expected_starttls", [
+    ([(550, b"Greeting rejected")], False),
+    ([(250, b"STARTTLS"), (550, b"Post-TLS greeting rejected")], True),
+])
+@patch("smtp_tool.services.smtp_service.smtplib.SMTP")
+def test_connection_rejected_greeting_prevents_auth(mock_smtp_cls, replies, expected_starttls):
+    smtp = mock_smtp_cls.return_value
+    smtp.ehlo.side_effect = replies
+    result = SMTPService().test_connection(
+        server="smtp.example.com", port=587, use_tls=True, use_ssl=False,
+        username="test-user", password="test-password",
+    )
+    assert result["success"] is False
+    smtp.login.assert_not_called()
+    assert smtp.starttls.called is expected_starttls
+
+
+@pytest.mark.parametrize("bypass", [False, True])
+def test_tls_diagnostics_verification_mode(bypass):
+    from smtp_tool.services.smtp_service import _extract_tls_info
+    sock = MagicMock()
+    sock.cipher.return_value = ("TLS_AES_256_GCM_SHA384", "TLSv1.3", 256)
+    sock.version.return_value = "TLSv1.3"
+    sock.getpeercert.return_value = {}
+    log = []
+    _extract_tls_info(sock, log, "TLS connection", no_tls_verify=bypass)
+    assert any(("DISABLED" if bypass else "Enabled") in line for line in log)
+    assert any("TLSv1.3" in line for line in log)
+    assert any("metadata unavailable" in line for line in log)
+
+
+def test_transcript_real_debug_representation():
+    from smtp_tool.services.smtp_service import _capture_smtp_log
+    smtp = MagicMock()
+    log = []
+    _capture_smtp_log(smtp, log)
+    debug = smtp._print_debug
+    debug("send:", repr(b"ehlo client.example.com\r\n"))
+    debug("reply:", b"250 OK\r\n")
+    debug("send:", repr(b"AUTH PLAIN secret\r\n"))
+    debug("send:", repr(b"data\r\n"))
+    debug("reply: retcode (354); Msg: b'Go ahead'")
+    debug("send:", repr(b"MAIL secret-body\r\n"))
+    debug("send:", repr(b"quit\r\n"))
+    joined = "\n".join(log)
+    assert "CLIENT: ehlo client.example.com" in joined
+    assert "SERVER: 250 OK" in joined
+    assert "CLIENT: quit" in joined
+    assert "secret" not in joined
+    assert "message content omitted" in joined
+
+
+def test_transcript_actual_smtplib_string_commands():
+    import smtplib
+    from io import BytesIO
+    from smtp_tool.services.smtp_service import _capture_smtp_log
+    smtp = smtplib.SMTP()
+    smtp.sock = MagicMock()
+    smtp.file = BytesIO(b"250 OK\r\n354 Continue\r\n250 Queued\r\n")
+    smtp.set_debuglevel(1)
+    log = []
+    _capture_smtp_log(smtp, log)
+    smtp.putcmd("mail", "FROM:<sender@example.com>")
+    smtp.getreply()
+    smtp.putcmd("data")
+    smtp.getreply()
+    smtp.send(b"MAIL private-body\r\n.\r\n")
+    smtp.getreply()
+    joined = "\n".join(log)
+    assert "CLIENT: mail FROM:<sender@example.com>" in joined
+    assert "SERVER: 250 OK" in joined
+    assert "CLIENT: data" in joined
+    assert "message content omitted" in joined
+    assert "private-body" not in joined

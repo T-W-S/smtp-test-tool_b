@@ -9,6 +9,9 @@ import socket
 import time
 from datetime import datetime
 from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from werkzeug.utils import secure_filename
 
 from flask import (
     Blueprint,
@@ -37,8 +40,7 @@ email_bp = Blueprint("email", __name__)
 @email_bp.route("/")
 def index():
     """Render the main page for sending emails."""
-    smtp_profiles = config_service.get_profiles()
-    email_templates = config_service.get_templates()
+    smtp_profiles = config_service.get_profiles(include_passwords=False)
     settings = config_service.get_settings()
 
     saved_senders = settings.get("saved_senders", [])
@@ -48,7 +50,6 @@ def index():
     return render_template(
         "index.html",
         smtp_profiles=smtp_profiles,
-        email_templates=email_templates,
         saved_senders=saved_senders,
         saved_recipients=saved_recipients,
         default_sender=default_sender,
@@ -95,6 +96,7 @@ def send_email():
     if body_type == "html":
         logger.info("Processing HTML email")
 
+    attachment_dir = None
     try:
         profile_name = request.form.get("profile")
         sender = request.form.get("sender", "")
@@ -132,13 +134,22 @@ def send_email():
                 {"success": False, "message": f"Profile {profile_name} not found"}
             )
 
+        settings = config_service.get_settings()
+        attachment_limit = int(settings.get("max_attachment_size_mb", 10)) * 1024 * 1024
+
         # File attachments
         attachments: list[str] = []
+        attachment_dir = TemporaryDirectory(prefix="smtp-attachments-")
+
+        def attachment_path(filename: str) -> Path:
+            directory = Path(attachment_dir.name) / str(len(attachments))
+            directory.mkdir()
+            return directory / (secure_filename(filename) or "attachment")
         if "attachments" in request.files:
             files = request.files.getlist("attachments")
             for file in files:
                 if file.filename:
-                    temp_path = str(Path("/tmp") / file.filename)
+                    temp_path = str(attachment_path(file.filename))
                     file.save(temp_path)
                     attachments.append(temp_path)
 
@@ -149,27 +160,33 @@ def send_email():
                 attachment_data = json.loads(special_attachment)
                 attachment_type = attachment_data.get("type")
 
-                if attachment_type == "pdf":
+                if attachment_type == "pdf" and attachment_data.get("malformed") is True and not attachment_data.get("active_content"):
                     filename, data = smtp_service.create_pdf_attachment(
-                        malformed=attachment_data.get("malformed", False),
-                        active_content=attachment_data.get("active_content", False),
+                        malformed=True,
                     )
-                    temp_path = str(Path("/tmp") / filename)
+                    temp_path = str(attachment_path(filename))
                     with open(temp_path, "wb") as f:
                         f.write(data)
                     attachments.append(temp_path)
 
                 elif attachment_type == "eicar":
                     filename, data = smtp_service.create_eicar_attachment()
-                    temp_path = str(Path("/tmp") / filename)
+                    temp_path = str(attachment_path(filename))
                     with open(temp_path, "wb") as f:
                         f.write(data)
                     attachments.append(temp_path)
+                else:
+                    return jsonify({"success": False, "message": "Unsupported special attachment"})
             except Exception as e:
                 logger.exception("Failed to create special attachment: %s", e)
+                return jsonify({"success": False, "message": "Failed to create special attachment"})
 
-        # Application settings
-        settings = config_service.get_settings()
+        # Enforce the combined allowance for uploaded and generated attachments.
+        if sum(Path(path).stat().st_size for path in attachments) > attachment_limit:
+            return jsonify({"success": False, "message": "Attachment exceeds configured size limit"})
+        for attachment in attachments:
+            if Path(attachment).stat().st_size > attachment_limit:
+                return jsonify({"success": False, "message": "Attachment exceeds configured size limit"})
 
         # Custom headers
         custom_headers: dict[str, str] = {}
@@ -202,11 +219,6 @@ def send_email():
             no_tls_verify=profile.get("no_tls_verify", False),
         )
 
-        # Clean up temporary files
-        for attachment in attachments:
-            if Path(attachment).exists():
-                Path(attachment).unlink(missing_ok=True)
-
         if result["success"]:
             log_entry: dict = {
                 "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
@@ -224,7 +236,7 @@ def send_email():
                     else []
                 ),
                 "message_id": result.get("message_id", ""),
-                "smtp_log": result.get("smtp_log", []),
+                "smtp_log": result.get("smtp_log", []) if settings.get("log_smtp_traffic", True) else [],
             }
 
             if settings.get("log_message_content", False):
@@ -233,7 +245,7 @@ def send_email():
 
             config_service.add_log_entry(log_entry)
 
-            success_result = {"success": True, "message": "Email sent"}
+            success_result = {"success": True, "message": "Email accepted by SMTP server (delivery not confirmed)"}
             request_cache[request_id] = {
                 "time": current_time,
                 "result": success_result,
@@ -249,20 +261,27 @@ def send_email():
                 "cc": cc,
                 "bcc": bcc,
                 "subject": subject,
-                "status": "Failed",
+                "status": "Partial" if result.get("partial") else "Failed",
+                "message_id": result.get("message_id", ""),
                 "error": result["error"],
                 "attachments": (
                     [Path(att).name for att in attachments]
                     if attachments
                     else []
                 ),
-                "smtp_log": result.get("smtp_log", []),
+                "smtp_log": result.get("smtp_log", []) if settings.get("log_smtp_traffic", True) else [],
             }
+            if settings.get("log_message_content", False):
+                log_entry["body"] = body
+                log_entry["body_type"] = body_type
             config_service.add_log_entry(log_entry)
 
             failure_result = {
                 "success": False,
-                "message": f"Email failed: {result['error']}",
+                "message": result["error"] if result.get("partial") else f"Email failed: {result['error']}",
+                "partial": result.get("partial", False),
+                "accepted_recipients": result.get("accepted_recipients", []),
+                "rejected_recipients": result.get("rejected_recipients", {}),
             }
             request_cache[request_id] = {
                 "time": current_time,
@@ -279,6 +298,9 @@ def send_email():
             "result": exception_result,
         }
         return jsonify(exception_result)
+    finally:
+        if attachment_dir is not None:
+            attachment_dir.cleanup()
 
 
 # -----------------------------------------------------------------------
@@ -348,19 +370,10 @@ def get_test_data():
             "body_type": "plain",
         }
 
-        if test_type == "pdf":
-            test_data.update(
-                {
-                    "subject": "PDF Attachment Test",
-                    "body": "This email contains a standard PDF attachment generated for testing purposes.",
-                    "special_attachment": {
-                        "type": "pdf",
-                        "malformed": False,
-                        "active_content": False,
-                    },
-                }
-            )
-
+        if test_type == "plain":
+            test_data.update({"subject": "Plain Text Test", "body": "This is a plain text SMTP test message."})
+        elif test_type == "html":
+            test_data.update({"subject": "HTML Email Test", "body": "<html><body><h1>HTML email test</h1><p>This is an SMTP test message.</p></body></html>", "body_type": "html"})
         elif test_type == "pdf-malformed":
             test_data.update(
                 {
@@ -369,20 +382,6 @@ def get_test_data():
                     "special_attachment": {
                         "type": "pdf",
                         "malformed": True,
-                        "active_content": False,
-                    },
-                }
-            )
-
-        elif test_type == "pdf-active":
-            test_data.update(
-                {
-                    "subject": "PDF with Active Content Test",
-                    "body": "This email contains a PDF with simulated active content (JavaScript) for testing security policies.",
-                    "special_attachment": {
-                        "type": "pdf",
-                        "malformed": False,
-                        "active_content": True,
                     },
                 }
             )
@@ -408,7 +407,9 @@ def get_test_data():
             )
 
         elif test_type == "spf":
-            spf_test = smtp_service.create_spf_test_email(recipient)
+            sender = request.args.get("sender") or "spf-test@example.com"
+            validate_email(sender)
+            spf_test = smtp_service.create_spf_test_email(recipient, sender)
             test_data.update(spf_test)
 
         else:
@@ -421,3 +422,82 @@ def get_test_data():
     except Exception as e:
         logger.exception("Error getting test data")
         return jsonify({"success": False, "message": f"An error occurred: {e}"})
+
+
+@email_bp.get("/api/email-security/dns")
+def email_security_dns():
+    from smtp_tool.services.dns_diagnostics import lookup_security
+    try:
+        return jsonify(lookup_security(request.args.get("type", ""), request.args.get("domain", ""), request.args.get("selector", ""), modern=request.args.get("standard") == "9989"))
+    except ValueError as exc:
+        return jsonify({"success": False, "message": str(exc)}), 400
+
+
+@email_bp.get("/email-security")
+def email_security_page():
+    return render_template("email_security.html")
+
+
+@email_bp.post("/api/email-security/spf")
+def email_security_spf():
+    from smtp_tool.services.auth_diagnostics import evaluate_spf
+    data = request.get_json(silent=True) or {}
+    if not isinstance(data, dict) or any(not isinstance(data.get(k, ""), str) for k in ("ip", "sender", "helo")):
+        return jsonify({"success": False, "message": "Invalid input"}), 400
+    try:
+        return jsonify(evaluate_spf(data.get("ip", ""), data.get("sender", ""), data.get("helo", "")))
+    except ValueError as exc:
+        return jsonify({"success": False, "message": str(exc)}), 400
+
+
+@email_bp.post("/api/email-security/headers")
+def email_security_headers():
+    from smtp_tool.services.auth_diagnostics import inspect_headers
+    upload = request.files.get("message")
+    if upload is None:
+        return jsonify({"success": False, "message": "Supply a message file"}), 400
+    try:
+        return jsonify(inspect_headers(upload.stream.read(2 * 1024 * 1024 + 1)))
+    except ValueError as exc:
+        return jsonify({"success": False, "message": str(exc)}), 400
+
+
+@email_bp.post("/api/email-security/dkim")
+def email_security_dkim():
+    from smtp_tool.services.auth_diagnostics import verify_dkim
+    upload = request.files.get("message")
+    if upload is None:
+        return jsonify({"success": False, "message": "Supply an original EML file"}), 400
+    try:
+        return jsonify(verify_dkim(upload.stream.read(2 * 1024 * 1024 + 1)))
+    except ValueError as exc:
+        return jsonify({"success": False, "message": str(exc)}), 400
+
+
+@email_bp.post("/api/email-security/alignment")
+def email_security_alignment():
+    from smtp_tool.services.auth_diagnostics import evaluate_alignment
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"success": False, "message": "Invalid input"}), 400
+    keys = ("from_domain", "spf_domain", "dkim_domain", "aspf", "adkim", "standard")
+    if any(not isinstance(data.get(k, ""), str) for k in keys) or any(type(data.get(k)) is not bool for k in ("spf_pass", "dkim_pass")):
+        return jsonify({"success": False, "message": "Invalid input"}), 400
+    try:
+        return jsonify(evaluate_alignment(data.get("from_domain", ""), data.get("spf_domain", ""), data["spf_pass"], data.get("dkim_domain", ""), data["dkim_pass"], data.get("aspf", "r"), data.get("adkim", "r"), data.get("standard", "7489")))
+    except ValueError as exc:
+        return jsonify({"success": False, "message": str(exc)}), 400
+
+
+@email_bp.post("/api/email-security/analyze")
+def email_security_analyze():
+    from smtp_tool.services.auth_diagnostics import analyze_message
+    upload = request.files.get("message")
+    if upload is None:
+        return jsonify({"success": False, "message": "Supply an original EML file"}), 400
+    try:
+        return jsonify(analyze_message(upload.stream.read(2 * 1024 * 1024 + 1),
+                                       request.form.get("ip", ""), request.form.get("sender", ""),
+                                       request.form.get("helo", ""), request.form.get("standard", "7489")))
+    except ValueError as exc:
+        return jsonify({"success": False, "message": str(exc)}), 400

@@ -1,80 +1,48 @@
-NOTE: *SPF "only" triggers SPF softfail.*
+# SMTP Testing Tool
 
+v2.1 development branch — personal, local SMTP testing dashboard.
 
+## Quick start
 
-# SMTP Testing Tool - beta
+```bash
+sudo install -d -m 700 -o 10001 -g 10001 data data/config data/logs mailpit-data
+sha256sum -c SHA256SUMS
+docker compose -f docker-compose.yml -f compose.dev.yml up -d --build
+```
 
-A SMTP testing tool designed for Docker, providing comprehensive email configuration, validation, and advanced email authentication testing capabilities.
-
-
-![Main Interface](screenshots/main_interface.png)
-
-## Features
-
-- ***Web GUI** *with intuitive and customizable design*
-- ***Email validation** *testing *SPF *see NOTE:*
-- ***Template management** *for reusing common email formats*
-- ***Responsive UI** *with customizable orange theme*
-
-## Quick Start
-
-### Running with Docker
-
-1. Clone the repository
-2. Run with Docker Compose:
-
-   ```
-   docker compose up -d
-   ```
-3. Access the web interface at http://localhost:5000
+Open http://localhost:5001 and Mailpit at http://localhost:8025. The default Compose configuration uses port 5000 instead. Published ports bind to all interfaces; restrict access to your trusted local network. No application login is provided.
 
 ## Features
 
-* ### Email Testing
+- SMTP profiles, STARTTLS and implicit TLS, certificate diagnostics and sanitised transcripts.
+- Plain text, HTML, EICAR, malformed PDF and SPF message presets; ordinary attachments.
+- Local Mailpit inbox and persistent send history.
+- SPF DNS and IP evaluation, DKIM DNS and EML verification, DMARC policy and alignment diagnostics, received-header inspection and JSON export.
+- Collapsible sidebar and light/dark/system appearance.
 
+SMTP acceptance does not prove final delivery. SPF presets do not guarantee a particular receiver verdict. Authentication diagnostics use current DNS and supplied identities; reported headers are untrusted.
 
+## Documentation
 
-![Email Testing](screenshots/email_testing.png)
+- [INSTALL](docs/INSTALL.md)
+- [USER GUIDE](docs/USER_GUIDE.md)
+- [ADMINISTRATION](docs/ADMINISTRATION.md)
+- [ARCHITECTURE](docs/ARCHITECTURE.md)
+- [COMPONENTS](docs/COMPONENTS.md)
+- [CONFIGURATION](docs/CONFIGURATION.md)
+- [API REFERENCE](docs/API_REFERENCE.md)
+- [DEVELOPMENT](docs/DEVELOPMENT.md)
+- [OPERATIONS GUIDE](docs/OPERATIONS_GUIDE.md)
+- [BACKUP RESTORE](docs/BACKUP_RESTORE.md)
+- [TROUBLESHOOTING](docs/TROUBLESHOOTING.md)
+- [UPGRADING](docs/UPGRADING.md)
+- [RELEASE VALIDATION](docs/RELEASE_VALIDATION.md)
+- [REPOSITORY HEALTH](docs/REPOSITORY_HEALTH.md)
+- [VULNERABILITY ASSESSMENT](docs/VULNERABILITY_ASSESSMENT.md)
+- [SMTP DIAGNOSTICS](docs/SMTP_DIAGNOSTICS.md)
+- [EMAIL SECURITY TESTS](docs/EMAIL_SECURITY_TESTS.md)
+- [DMARC STANDARDS](docs/DMARC_STANDARDS.md)
+- [CHECKSUMS](docs/CHECKSUMS.md)
+- [V2.1.0](docs/V2.1.0.md)
 
-- *Send test emails with customizable settings*
-- *Test SPF, Eicar Test Virus*
-- *Create and use email templates*
-- *Attach files to test emails*
-
-* ### SMTP Profile Management
-
-
-
-![SMTP Profiles](screenshots/smtp_profiles_1.png)
-
-![Add SMTP Profiles](screenshots/smtp_profiles.png)
-
-![Advanced Settings - SMTP Profiles](screenshots/smtp_profiles_2.png)
-
-- *Save and manage multiple SMTP server profiles*
-- *Test connection to SMTP servers*
-- *Configure TLS/SSL options*
-- *Skip certificate verification*
-- *Configure SMTP Authentication*
-- *Advanced Settings: Set hostname, Log Level, Default Sender Address etc ...*
-
-* ### Logging and History
-
-
-
-![Email Logs](screenshots/email_logs.png)
-
-- *View detailed logs of sent emails*
-- *Monitor success and error rates*
-- *Filter and search through email history*
-
-## Docker Support
-
-The application includes Docker support for easy deployment, with persistent volumes for:
-- *Configuration data*
-- *Email templates*
-- *Logs*
-
-## License
-
-This project is open source under the MIT license.
+[Changelog](CHANGELOG.md) · [Security policy](SECURITY.md) · MIT license.

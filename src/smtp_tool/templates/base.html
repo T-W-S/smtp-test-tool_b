@@ -4,6 +4,48 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SMTP Testing Tool - {% block title %}Home{% endblock %}</title>
+    <script>
+        (() => {
+            try { document.documentElement.dataset.sidebar = localStorage.getItem('smtp-sidebar') === 'collapsed' ? 'collapsed' : 'expanded'; } catch {}
+            const media = matchMedia('(prefers-color-scheme: dark)');
+            let preference = 'dark';
+            try { preference = localStorage.getItem('smtp-theme') || 'dark'; } catch {}
+            if (!['dark', 'light', 'system'].includes(preference)) preference = 'dark';
+            function apply() {
+                document.documentElement.dataset.bsTheme = preference === 'system' ? (media.matches ? 'dark' : 'light') : preference;
+            }
+            apply();
+            media.addEventListener('change', apply);
+            document.addEventListener('DOMContentLoaded', () => {
+                const select = document.getElementById('theme-preference');
+                const toggle = document.getElementById('sidebar-toggle');
+                function updateSidebar() {
+                    const collapsed = document.documentElement.dataset.sidebar === 'collapsed';
+                    toggle.setAttribute('aria-expanded', String(!collapsed));
+                    toggle.title = collapsed ? 'Expand sidebar' : 'Collapse sidebar';
+                    toggle.setAttribute('aria-label', toggle.title);
+                    toggle.querySelector('i').className = 'fas ' + (collapsed ? 'fa-angle-double-right' : 'fa-angle-double-left');
+                }
+                document.querySelectorAll('.dashboard-nav a').forEach(link => {
+                    const label = link.querySelector('.sidebar-label');
+                    if (label) { link.title = label.textContent; link.setAttribute('aria-label', label.textContent); }
+                });
+                toggle.addEventListener('click', () => {
+                    const state = document.documentElement.dataset.sidebar === 'collapsed' ? 'expanded' : 'collapsed';
+                    document.documentElement.dataset.sidebar = state;
+                    try { localStorage.setItem('smtp-sidebar', state); } catch {}
+                    updateSidebar();
+                });
+                updateSidebar();
+                select.value = preference;
+                select.addEventListener('change', () => {
+                    preference = select.value;
+                    try { localStorage.setItem('smtp-theme', preference); } catch {}
+                    apply();
+                });
+            });
+        })();
+    </script>
     <!-- Bootstrap CSS (vendored) -->
     <link href="{{ url_for('static', filename='vendor/bootstrap/css/bootstrap.min.css') }}" rel="stylesheet">
     <!-- Font Awesome (vendored) -->
@@ -12,13 +54,14 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
     {% block extra_css %}{% endblock %}
 </head>
-<body>
+<body class="dashboard-shell">
     <!-- Navigation Bar -->
-    <nav class="navbar navbar-expand-lg navbar-dark">
+    <nav class="navbar navbar-expand-lg navbar-dark dashboard-nav" aria-label="Main navigation">
         <div class="container-fluid">
             <a class="navbar-brand" href="/">
-                <i class="fas fa-envelope-open-text me-2"></i>SMTP Testing Tool
+                <i class="fas fa-envelope-open-text me-2"></i><span class="sidebar-label">SMTP Testing Tool</span>
             </a>
+            <button id="sidebar-toggle" class="btn btn-outline-secondary btn-sm d-none d-lg-block" type="button" aria-controls="navbarNav" aria-expanded="true" aria-label="Collapse sidebar" title="Collapse sidebar"><i class="fas fa-angle-double-left" aria-hidden="true"></i></button>
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
                 <span class="navbar-toggler-icon"></span>
             </button>
@@ -26,35 +69,45 @@
                 <ul class="navbar-nav me-auto">
                     <li class="nav-item">
                         <a class="nav-link {% if request.path == '/' %}active{% endif %}" href="/">
-                            <i class="fas fa-paper-plane me-1"></i>Send Email
+                            <i class="fas fa-paper-plane me-1"></i><span class="sidebar-label">Send Email</span>
                         </a>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link {% if request.path == '/settings' %}active{% endif %}" href="/settings">
-                            <i class="fas fa-cogs me-1"></i>SMTP Settings
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link {% if request.path == '/templates' %}active{% endif %}" href="/templates">
-                            <i class="fas fa-file-alt me-1"></i>Templates
+                            <i class="fas fa-cogs me-1"></i><span class="sidebar-label">SMTP Settings</span>
                         </a>
                     </li>
 
+                    <li class="nav-item"><a class="nav-link {% if request.path == '/email-security' %}active{% endif %}" href="/email-security"><i class="fas fa-shield-alt me-1"></i><span class="sidebar-label">Email Security</span></a></li>
                     <li class="nav-item">
                         <a class="nav-link {% if request.path == '/logs' %}active{% endif %}" href="/logs">
-                            <i class="fas fa-history me-1"></i>Logs
+                            <i class="fas fa-history me-1"></i><span class="sidebar-label">Logs</span>
                         </a>
                     </li>
+                    {% if config.MAILPIT_UI_URL or config.MAILPIT_UI_PORT %}
+                    <li class="nav-item">
+                        <a class="nav-link" id="mailpit-inbox-link" href="{{ config.MAILPIT_UI_URL or '#' }}" data-mailpit-port="{{ config.MAILPIT_UI_PORT }}" target="_blank" rel="noopener noreferrer">
+                            <i class="fas fa-inbox me-1"></i><span class="sidebar-label">Test Inbox</span> <span id="mailpit-count" class="badge text-bg-secondary" aria-live="polite"></span> <i class="fas fa-external-link-alt ms-1"></i>
+                        </a>
+                    </li>
+                    {% endif %}
                 </ul>
-                <div class="d-flex">
-                    <a href="https://github.com/T-W-S/smtp-tool" target="_blank" class="btn btn-outline-light btn-sm">
-                        <i class="fab fa-github me-1"></i>GitHub
+                <div class="d-flex flex-column gap-2">
+                    <label for="theme-preference" class="small">Appearance</label>
+                    <select id="theme-preference" class="form-select form-select-sm">
+                        <option value="dark">Dark</option>
+                        <option value="light">Light</option>
+                        <option value="system">System</option>
+                    </select>
+                    <a href="https://github.com/T-W-S/smtp-test-tool_b" target="_blank" class="btn btn-outline-light btn-sm">
+                        <i class="fab fa-github me-1"></i><span class="sidebar-label">GitHub</span>
                     </a>
                 </div>
             </div>
         </div>
     </nav>
 
+    <main class="dashboard-main" id="main-content">
     <!-- Flash Messages -->
     <div class="container mt-3">
         {% with messages = get_flashed_messages(with_categories=true) %}
@@ -75,16 +128,66 @@
     </div>
 
     <!-- Footer -->
-    <footer class="footer text-light py-3 mt-5">
+    <footer class="footer dashboard-footer py-3 mt-5">
         <div class="container text-center">
-            <p class="mb-0">SMTP Testing Tool &copy; 2025 | <a href="https://github.com/T-W-S/smtp-tool" target="_blank" class="text-light">GitHub</a></p>
+            <p class="mb-0">SMTP Testing Tool | <a href="https://github.com/T-W-S/smtp-test-tool_b" target="_blank" >GitHub</a></p>
         </div>
     </footer>
+    </main>
 
     <!-- Bootstrap JS Bundle with Popper (vendored) -->
     <script src="{{ url_for('static', filename='vendor/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
     <!-- App JS -->
     <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+    <script>
+        (() => {
+            const link = document.getElementById('mailpit-inbox-link');
+            if (link && link.getAttribute('href') === '#') {
+                const url = new URL(window.location.href);
+                url.port = link.dataset.mailpitPort;
+                url.pathname = '/';
+                url.search = '';
+                url.hash = '';
+                link.href = url.href;
+            }
+            if (!link) return;
+            const count = document.getElementById('mailpit-count');
+            const open = document.getElementById('inbox-open');
+            if (open) open.href = link.href;
+            const health = document.getElementById('inbox-health');
+            const total = document.getElementById('inbox-total');
+            const unread = document.getElementById('inbox-unread');
+            const refresh = document.getElementById('inbox-refresh');
+            let refreshing = false;
+            function renderInbox(data) {
+                count.textContent = data.available ? String(data.total) : (data.enabled ? 'Offline' : '');
+                count.title = data.available ? String(data.unread) + ' unread messages' : 'Mailpit unavailable';
+                if (health) {
+                    health.textContent = data.available ? 'Available' : (data.enabled ? 'Offline' : 'Status disabled');
+                    health.className = 'badge ' + (data.available ? 'text-bg-success' : 'text-bg-secondary');
+                }
+                if (total) total.textContent = data.available ? String(data.total) : '—';
+                if (unread) unread.textContent = data.available ? String(data.unread) : '—';
+            }
+            async function refreshInbox() {
+                if (refreshing) return;
+                refreshing = true;
+                if (refresh) refresh.disabled = true;
+                try {
+                    const response = await fetch('/api/mailpit/status', {cache: 'no-store'});
+                    renderInbox(await response.json());
+                } catch {
+                    renderInbox({available: false, enabled: true});
+                } finally {
+                    refreshing = false;
+                    if (refresh) refresh.disabled = false;
+                }
+            }
+            refresh?.addEventListener('click', refreshInbox);
+            refreshInbox();
+            setInterval(refreshInbox, 30000);
+        })();
+    </script>
     {% block extra_js %}{% endblock %}
 </body>
 </html>

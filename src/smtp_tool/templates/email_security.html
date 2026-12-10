@@ -1,0 +1,395 @@
+{% extends "base.html" %}
+{% block title %}Email Security{% endblock %}
+{% block content %}
+<h1 class="h3 mb-2">Email security diagnostics</h1>
+<p class="text-body-secondary">Inspect DNS policies, evaluate authentication and analyse original email messages. DNS lookups alone do not establish authentication results.</p>
+<form id="security-form" class="card p-3 mb-4">
+  <div class="row g-3 align-items-end">
+    <div class="col-md-5"><label for="security-domain" class="form-label">Domain</label><input id="security-domain" class="form-control" required placeholder="example.com" maxlength="253"></div>
+    <div class="col-md-3"><label for="security-selector" class="form-label">DKIM selector (optional)</label><input id="security-selector" class="form-control" placeholder="mail" maxlength="253"></div>
+    <div class="col-md-4"><button class="btn btn-primary w-100" type="submit">Check DNS records</button></div>
+  </div>
+</form>
+<div id="security-results" class="row g-3" aria-live="polite"></div>
+<div class="mt-4"><section class="card p-3 mb-3"><h2 class="h5">SPF evaluation</h2><p class="text-body-secondary">Evaluate current DNS using the original SMTP identities. Leave sender empty for a null reverse path.</p><form class="auth-form" data-endpoint="spf" data-mode="json"><div class="row g-3"><div class="col-md-4"><label class="form-label">Sending IP<input class="form-control" name="ip" required placeholder="192.0.2.1"></label></div><div class="col-md-4"><label class="form-label">Envelope sender<input class="form-control" name="sender" placeholder="sender@example.com"></label></div><div class="col-md-4"><label class="form-label">HELO identity<input class="form-control" name="helo" required placeholder="mail.example.com"></label></div></div><div class="d-flex gap-2 mt-3"><button class="btn btn-primary" type="submit">Run check</button><button class="btn btn-outline-secondary export-result" type="button" disabled>Export JSON</button></div></form><div class="auth-output mt-3 text-body" style="overflow-wrap:anywhere" aria-live="polite"></div></section><section class="card p-3 mb-3"><h2 class="h5">DKIM signature verification</h2><p class="text-body-secondary">Verify signatures using original message bytes and current DNS keys.</p><details class="border rounded p-2 mb-3"><summary>ⓘ Why is the original email required?</summary><p class="mt-2 mb-1">DKIM verifies selected signed headers and a cryptographic hash of the message body. Without the original body, the body hash cannot be checked. Copying or editing the message can also change signed content. Upload the original unmodified EML for full verification; use Received header analysis for pasted headers and reported DKIM results.</p><a href="https://www.rfc-editor.org/rfc/rfc6376.html" target="_blank" rel="noopener noreferrer">DKIM technical reference</a></details><form class="auth-form" data-endpoint="dkim" data-mode="file"><label class="form-label w-100">Original EML file<input class="form-control" type="file" name="message" accept=".eml,message/rfc822,.txt" required></label><div class="d-flex gap-2 mt-3"><button class="btn btn-primary" type="submit">Run check</button><button class="btn btn-outline-secondary export-result" type="button" disabled>Export JSON</button></div></form><div class="auth-output mt-3 text-body" style="overflow-wrap:anywhere" aria-live="polite"></div></section><section class="card p-3 mb-3"><h2 class="h5">DMARC alignment simulation</h2><p class="text-body-secondary">Use supplied authentication results; this is not independent verification.</p><form class="auth-form" data-endpoint="alignment" data-mode="json"><label class="form-label mt-2">DMARC standard<select class="form-select" name="standard"><option value="9989">RFC 9989 (modern)</option><option value="7489">RFC 7489 (legacy)</option></select></label><div class="row g-3"><div class="col-md-4"><label class="form-label">From domain<input class="form-control" name="from_domain" required></label></div><div class="col-md-4"><label class="form-label">SPF domain<input class="form-control" name="spf_domain" ></label></div><div class="col-md-4"><label class="form-label">DKIM domain<input class="form-control" name="dkim_domain" ></label></div><div class="col-md-6"><label class="form-label">SPF alignment<select class="form-select" name="aspf"><option value="r">Relaxed</option><option value="s">Strict</option></select></label><div class="form-check"><label class="form-check-label"><input class="form-check-input" type="checkbox" name="spf_pass"> SPF authenticated</label></div></div><div class="col-md-6"><label class="form-label">DKIM alignment<select class="form-select" name="adkim"><option value="r">Relaxed</option><option value="s">Strict</option></select></label><div class="form-check"><label class="form-check-label"><input class="form-check-input" type="checkbox" name="dkim_pass"> DKIM authenticated</label></div></div></div><div class="d-flex gap-2 mt-3"><button class="btn btn-primary" type="submit">Run check</button><button class="btn btn-outline-secondary export-result" type="button" disabled>Export JSON</button></div></form><div class="auth-output mt-3 text-body" style="overflow-wrap:anywhere" aria-live="polite"></div></section><section class="card p-3 mb-3"><h2 class="h5">Received header analysis</h2><p class="text-body-secondary">Reported headers are untrusted and are not independently verified.</p><form class="auth-form" data-endpoint="headers" data-mode="file"><label class="form-label">Input method<select class="form-select" name="input_mode"><option value="upload">Upload EML</option><option value="paste">Paste raw headers</option></select></label><label class="form-label w-100 header-upload">Original EML file<input class="form-control" type="file" name="message" accept=".eml,message/rfc822,.txt" required></label><label class="form-label w-100 header-paste" hidden>Raw headers<textarea class="form-control font-monospace" name="raw_headers" rows="8" disabled placeholder="Authentication-Results: mx.example.com; spf=pass&#10;From: sender@example.com&#10;Return-Path: &lt;sender@example.com&gt;"></textarea></label><details class="small mb-2"><summary>ⓘ Where do I find headers?</summary>Open the original message source or internet headers in your email client (for example Gmail Show original, Thunderbird View Source, Outlook message details, or GMX header/source view). Copy the complete header block, including folded continuation lines.</details><div class="d-flex gap-2 mt-3"><button class="btn btn-primary" type="submit">Run check</button><button class="btn btn-outline-secondary export-result" type="button" disabled>Export JSON</button></div></form><div class="auth-output mt-3 text-body" style="overflow-wrap:anywhere" aria-live="polite"></div></section><section class="card p-3 mb-3"><h2 class="h5">Combined EML analysis</h2><p class="text-body-secondary">Compare current DNS and verified signatures with reported headers. Supply the original SMTP identities for independent SPF; otherwise SPF is not evaluated.</p><form class="auth-form" data-endpoint="analyze" data-mode="file"><label class="form-label mt-2">DMARC standard<select class="form-select" name="standard"><option value="9989">RFC 9989 (modern)</option><option value="7489">RFC 7489 (legacy)</option></select></label><label class="form-label w-100">Original EML file<input class="form-control" type="file" name="message" accept=".eml,message/rfc822,.txt" required></label><div class="row g-3"><div class="col-md-4"><label class="form-label">Sending IP<input class="form-control" name="ip" placeholder="192.0.2.1"></label></div><div class="col-md-4"><label class="form-label">Envelope sender<input class="form-control" name="sender" placeholder="sender@example.com"></label></div><div class="col-md-4"><label class="form-label">HELO identity<input class="form-control" name="helo" placeholder="mail.example.com"></label></div></div><div class="d-flex gap-2 mt-3"><button class="btn btn-primary" type="submit">Run check</button><button class="btn btn-outline-secondary export-result" type="button" disabled>Export JSON</button></div></form><div class="auth-output mt-3 text-body" style="overflow-wrap:anywhere" aria-live="polite"></div></section></div>
+{% endblock %}
+{% block extra_js %}
+<script>
+document.getElementById('security-form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const button = form.querySelector('button');
+    const results = document.getElementById('security-results');
+    const domain = document.getElementById('security-domain').value.trim();
+    const selector = document.getElementById('security-selector').value.trim();
+    button.disabled = true;
+    results.replaceChildren();
+    try {
+        await Promise.all(['spf', 'dkim', 'dmarc'].map(async type => {
+            const column = document.createElement('div');
+            column.className = 'col-lg-4';
+            const card = document.createElement('section');
+            card.className = 'card p-3 h-100';
+            const title = document.createElement('h2');
+            title.className = 'h5';
+            title.textContent = type.toUpperCase();
+            const output = document.createElement('div');
+            output.style.overflowWrap = 'anywhere';
+            output.style.whiteSpace = 'pre-wrap';
+            output.textContent = 'Checking…';
+            card.append(title, output);
+            column.append(card);
+            results.append(column);
+            if (type === 'dkim' && !selector) {
+                output.textContent = 'Enter a selector to check DKIM.';
+                return;
+            }
+            try {
+                const query = new URLSearchParams({type, domain, selector, standard: "9989"});
+                const response = await fetch('/api/email-security/dns?' + query);
+                const data = await response.json();
+                const details = ['Status: ' + (data.status || data.message || 'Unknown')];
+                for (const key of ['name','policy','subdomain_policy','nonexistent_policy','psd','testing','policy_warning','deprecated_tags','dkim_alignment','spf_alignment','key_type']) {
+                    if (data[key] != null) details.push(key.replaceAll('_',' ') + ': ' + data[key]);
+                }
+                for (const record of data.records || []) details.push(record);
+                output.replaceChildren();
+                const badge = document.createElement('span');
+                badge.className = 'badge mb-2 text-bg-' + (data.status === 'found' ? 'success' : ['missing','revoked','invalid_policy','dns_error'].includes(data.status) ? 'warning' : 'secondary');
+                badge.textContent = String(data.status || 'Unknown').toUpperCase();
+                output.append(badge);
+                for (const line of details.slice(1, details.length - (data.records || []).length)) {
+                    const item = document.createElement('div');
+                    item.className = 'small mb-1';
+                    item.textContent = line;
+                    output.append(item);
+                }
+                if ((data.records || []).length) {
+                    const raw = document.createElement('details');
+                    const summary = document.createElement('summary');
+                    summary.textContent = 'DNS records';
+                    const body = document.createElement('div');
+                    body.textContent = data.records.join('\n\n');
+                    raw.append(summary, body);
+                    output.append(raw);
+                }
+                appendDiagnosticHelp(card, type, data.status);
+            } catch {
+                output.textContent = 'Lookup unavailable.';
+            }
+        }));
+    } finally {
+        button.disabled = false;
+    }
+});
+function appendDiagnosticHelp(parent, mechanism, verdict) {
+    const common = {
+        temperror: ['A temporary authentication lookup error occurred.', 'Check resolver connectivity and retry.'],
+        dns_error: ['DNS lookup could not be completed.', 'Check DNS connectivity and authoritative server availability, then retry.'],
+        permerror: ['The published authentication configuration could not be evaluated.', 'Check record syntax, duplicate records and mechanism limits.'],
+        indeterminate: ['There is insufficient reliable evidence for a definitive verdict.', 'Supply original SMTP identities, check DNS policy availability and inspect individual signature results.'],
+        'not evaluated': ['Independent SPF evaluation was not performed.', 'Supply the original sending IP, envelope sender and HELO identity.'],
+        multiple_records: ['Multiple candidate records were returned.', 'Check the authoritative DNS zone and remove conflicting authentication records.']
+    };
+    const guidance = {
+        spf: {
+            fail: ['The supplied sending IP is not authorized by the evaluated SPF policy.', 'Confirm the original envelope domain and IP. If the sender is legitimate, authorize its sending service in the existing SPF record.'],
+            softfail: ['The policy indicates the sending IP is probably unauthorized.', 'Verify the sending IP and legitimate service includes before changing the SPF policy.'],
+            neutral: ['The SPF policy makes no assertion about this sending IP.', 'Review the intended authorization mechanisms and final qualifier.'],
+            none: ['No applicable SPF policy was found.', 'Check the envelope domain and publish one valid SPF TXT record if it sends mail.'],
+            missing: ['No SPF record was found at the queried name.', 'Confirm the envelope domain and publish one SPF TXT record covering legitimate senders.'],
+            permerror: ['SPF evaluation encountered a permanent policy error.', 'Check for duplicate SPF records, syntax errors and the ten DNS-querying-term limit.']
+        },
+        dkim: {
+            fail: ['The signature did not verify against the message and DNS key.', 'Check the original EML, selector, public key and any gateway changes to signed content.'],
+            invalid_signature: ['Signature validation failed; the exact cause may vary.', 'Check for a changed body or signed headers, malformed signature, expired signature or mismatched DNS key. Use the original unmodified EML.'],
+            unsigned: ['No DKIM signature was found.', 'Enable DKIM signing on the sending service and confirm the selector is published.'],
+            missing: ['No DKIM TXT record was found for this selector.', 'Confirm the selector and signing domain, then publish the matching public key.'],
+            missing_key: ['The DKIM record has no public key tag.', 'Publish the matching public key in a valid DKIM TXT record.'],
+            revoked: ['The published DKIM key has an empty public-key value.', 'If signing is still intended, rotate to a valid selector and matching key.']
+        },
+        dmarc: {
+            fail: ['No successfully authenticated SPF or DKIM identity aligned with the From domain.', 'Check the individual authentication results and align the legitimate envelope or DKIM signing domain with From. Do not weaken policy simply to obtain a pass.'],
+            missing: ['No DMARC record was found at the queried name.', 'Check the organizational domain policy before concluding DMARC is absent. Publish a valid policy if needed.'],
+            invalid_policy: ['The published DMARC policy is invalid or unsupported.', 'Check the DMARC version, policy and alignment tags against the specification.']
+        }
+    };
+    const advice = guidance[mechanism]?.[verdict] || common[verdict];
+    if (!advice) return;
+    const details = document.createElement('details');
+    details.className = 'diagnostic-help small border rounded p-2 my-2';
+    const summary = document.createElement('summary');
+    summary.className = 'text-body';
+    summary.textContent = 'ⓘ Why this result? / Potential fix';
+    const meaning = document.createElement('p');
+    meaning.className = 'mt-2 mb-1';
+    meaning.textContent = advice[0];
+    const fix = document.createElement('p');
+    fix.className = 'mb-1';
+    fix.textContent = 'Suggested action: ' + advice[1];
+    const link = document.createElement('a');
+    link.href = {spf:'https://www.rfc-editor.org/rfc/rfc7208',dkim:'https://www.rfc-editor.org/rfc/rfc6376',dmarc:'https://www.rfc-editor.org/rfc/rfc9989'}[mechanism] || 'https://www.rfc-editor.org/rfc/rfc8601';
+    link.textContent = 'Technical reference';
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    details.append(summary, meaning, fix, link);
+    parent.append(details);
+}
+function renderAuthResult(output, result, endpoint) {
+    output.replaceChildren();
+    function section(title, data) {
+        const card = document.createElement('section');
+        card.className = 'border rounded p-3 mb-2';
+        const heading = document.createElement('h3');
+        heading.className = 'h6';
+        heading.textContent = title;
+        card.append(heading);
+        const verdict = data.verdict || data.status;
+        if (verdict) {
+            const badge = document.createElement('span');
+            const tone = verdict === 'pass' ? 'success' : verdict === 'fail' ? 'danger' : ['temperror','permerror','indeterminate','softfail','dns_error','invalid_signature'].includes(verdict) ? 'warning' : 'secondary';
+            badge.className = 'badge text-bg-' + tone + ' mb-2';
+            badge.textContent = String(verdict).toUpperCase();
+            card.append(badge);
+            const mechanism = title.includes('DKIM') ? 'dkim' : title.includes('SPF') ? 'spf' : title.includes('DMARC') ? 'dmarc' : ({alignment:'dmarc',spf:'spf',dkim:'dkim'}[endpoint] || '');
+            appendDiagnosticHelp(card, mechanism, verdict);
+        }
+        const dl = document.createElement('dl');
+        dl.className = 'row mb-0 small';
+        for (const [key, value] of Object.entries(data)) {
+            if (['success','verdict','status','source'].includes(key) || value === null || typeof value === 'object') continue;
+            const dt = document.createElement('dt');
+            dt.className = 'col-sm-4';
+            dt.textContent = key.replaceAll('_', ' ');
+            const dd = document.createElement('dd');
+            dd.className = 'col-sm-8';
+            dd.textContent = typeof value === 'boolean' ? (value ? 'Yes' : 'No') : String(value);
+            if (title === 'Reported authentication (unverified)' && ['SPF','DKIM','DMARC','IPREV'].includes(key)) {
+                dd.replaceChildren();
+                for (const verdict of String(value).split(', ')) {
+                    const badge = document.createElement('span');
+                    badge.className = 'badge me-1 text-bg-' + (verdict === 'PASS' ? 'success' : verdict === 'FAIL' ? 'danger' : 'warning');
+                    badge.textContent = verdict;
+                    dd.append(badge);
+                }
+            }
+            dl.append(dt, dd);
+        }
+        card.append(dl);
+        output.append(card);
+    }
+    if (!result.success) {
+        section('Check failed', result);
+        return;
+    }
+    if (result.status || result.verdict || Object.entries(result).some(([k,v]) => !['success','source'].includes(k) && v !== null && typeof v !== 'object')) section('Summary', result);
+    if (result.policy) section('Published DMARC policy', result.policy);
+    if (result.spf) section('Independent SPF evaluation', result.spf);
+    if (result.spf === null) section('SPF not evaluated', {status: 'not evaluated', explanation: 'Original SMTP identity required'});
+    if (result.alignment) section('DMARC alignment', result.alignment);
+    for (const step of result.dns_tree_walk || []) section('DMARC DNS tree walk', step);
+    const signatures = result.dkim || result;
+    if (signatures.status === 'unsigned') section('DKIM', {status: 'unsigned'});
+    for (const signature of signatures.signatures || []) section('DKIM signature', signature);
+    const headers = result.headers || result.reported?.headers;
+    if (headers) {
+        for (const value of headers['Authentication-Results'] || []) {
+            const fields = { 'Reporting server': value.split(';')[0].trim() };
+            for (const match of value.matchAll(/(?:^|;)\s*(spf|dkim|dmarc|iprev)\s*=\s*([a-z]+)/gi)) {
+                const key = match[1].toUpperCase();
+                fields[key] = fields[key] ? fields[key] + ', ' + match[2].toUpperCase() : match[2].toUpperCase();
+            }
+            section('Reported authentication (unverified)', fields);
+        }
+        section('Reported message identities', {
+            'From': (headers.From || []).join(', '),
+            'Return-Path': (headers['Return-Path'] || []).join(', ')
+        });
+        for (const [index, value] of (headers.Received || []).entries()) {
+            const from = value.match(/^from\s+([^\s(;]+)/i);
+            const by = value.match(/\bby\s+([^\s(;]+)/i);
+            const transport = value.match(/\bwith\s+([^\s(;]+)/i);
+            const ip = value.match(/\[([0-9a-f:.]+)\]/i);
+            section('Reported routing hop ' + (index + 1), {
+                'Sending host': from?.[1] || 'Unknown',
+                'IP candidate': ip?.[1] || 'Unknown',
+                'Receiving host': by?.[1] || 'Unknown',
+                'Transport': transport?.[1] || 'Unknown',
+                'Timestamp': value.includes(';') ? value.slice(value.lastIndexOf(';') + 1).trim() : 'Unknown'
+            });
+        }
+        const fromDomain = (headers.From || [])[0]?.match(/@([a-z0-9.-]+)(?:>|\s|$)/i)?.[1];
+        const sender = (headers['Return-Path'] || [])[0]?.match(/<([^<>]*)>/)?.[1];
+        const signature = (headers['DKIM-Signature'] || [])[0] || '';
+        const signingDomain = signature.match(/(?:^|;)\s*d\s*=\s*([a-z0-9.-]+)/i)?.[1];
+        const selector = signature.match(/(?:^|;)\s*s\s*=\s*([a-z0-9._-]+)/i)?.[1];
+        const hop = (headers.Received || [])[0] || '';
+        const ip = hop.match(/\[([0-9a-f:.]+)\]/i)?.[1];
+        const helo = hop.match(/^from\s+([^\s(;]+)/i)?.[1];
+        section('Extracted identity candidates (unverified)', {
+            'From domain': fromDomain || 'Unknown', 'Envelope sender': sender ?? 'Unknown',
+            'DKIM domain': signingDomain || 'Unknown', 'DKIM selector': selector || 'Unknown',
+            'First hop IP candidate': ip || 'Unknown', 'First hop host candidate': helo || 'Unknown'
+        });
+        const use = document.createElement('button');
+        use.type = 'button';
+        use.className = 'btn btn-outline-secondary mb-3';
+        use.textContent = 'Use extracted values';
+        use.addEventListener('click', () => {
+            if (!window.confirm('These are unverified header candidates. The first Received hop may be a relay, not the original sender. Confirm that you want to copy these values for review. Authentication pass flags will not be set.')) return;
+            const fill = (endpoint, name, value) => {
+                const field = document.querySelector('form[data-endpoint="' + endpoint + '"] [name="' + name + '"]');
+                if (field && value !== undefined) field.value = value;
+            };
+            for (const endpoint of ['spf','analyze']) {
+                fill(endpoint,'ip',ip); fill(endpoint,'sender',sender); fill(endpoint,'helo',helo);
+            }
+            fill('alignment','from_domain',fromDomain);
+            fill('alignment','spf_domain',sender?.split('@').pop());
+            fill('alignment','dkim_domain',signingDomain);
+            for (const name of ['spf_pass','dkim_pass']) document.querySelector('form[data-endpoint="alignment"] [name="' + name + '"]').checked = false;
+            if (signingDomain) document.getElementById('security-domain').value = signingDomain;
+            if (selector) document.getElementById('security-selector').value = selector;
+            use.textContent = 'Values copied — review before running checks';
+        });
+        output.append(use);
+        const details = document.createElement('details');
+        details.className = 'border rounded p-3 mb-2';
+        const summary = document.createElement('summary');
+        summary.textContent = 'Reported headers (not independently verified)';
+        details.append(summary);
+        const note = document.createElement('p');
+        note.className = 'small text-body-secondary mt-3 mb-2';
+        note.textContent = 'Selected parsed headers, grouped by name. Not the original byte-for-byte message source.';
+        const copy = document.createElement('button');
+        copy.type = 'button';
+        copy.className = 'btn btn-outline-secondary btn-sm mb-2';
+        copy.textContent = 'Copy headers';
+        const status = document.createElement('span');
+        status.className = 'small ms-2';
+        status.setAttribute('role', 'status');
+        const viewer = document.createElement('textarea');
+        viewer.className = 'form-control font-monospace small';
+        viewer.rows = 14;
+        viewer.readOnly = true;
+        viewer.setAttribute('aria-label', 'Reported header text');
+        viewer.value = Object.entries(headers).flatMap(([name, values]) =>
+            values.map(value => name + ': ' + value)).join('\n\n');
+        copy.addEventListener('click', async () => {
+            try {
+                if (navigator.clipboard?.writeText) {
+                    await navigator.clipboard.writeText(viewer.value);
+                } else {
+                    viewer.focus();
+                    viewer.select();
+                    if (!document.execCommand('copy')) throw new Error('Copy unavailable');
+                }
+                status.textContent = 'Copied';
+            } catch {
+                viewer.focus();
+                viewer.select();
+                status.textContent = 'Selected — press Ctrl+C or Cmd+C to copy';
+            }
+        });
+        details.append(note, copy, status, viewer);
+        output.append(details);
+    }
+    const details = document.createElement('details');
+    details.className = 'border rounded p-3';
+    const summary = document.createElement('summary');
+    summary.textContent = 'Technical details (JSON)';
+    const pre = document.createElement('pre');
+    pre.className = 'small mt-2 mb-0';
+    pre.style.whiteSpace = 'pre-wrap';
+    pre.style.overflowWrap = 'anywhere';
+    pre.textContent = JSON.stringify(result, null, 2);
+    details.append(summary, pre);
+    output.append(details);
+}
+const fieldHelp = {
+    ip: 'Original sending SMTP IP, e.g. 192.0.2.10. Check the Received header.',
+    sender: 'Envelope MAIL FROM, e.g. sender@example.com; often Return-Path. Empty for null reverse path.',
+    helo: 'Sending server HELO/EHLO identity, e.g. mail.example.com.',
+    from_domain: 'Visible From address domain, e.g. example.com.',
+    spf_domain: 'Authenticated envelope sender domain, e.g. bounce.example.com.',
+    dkim_domain: 'Signing domain from the DKIM d= tag, e.g. example.com.',
+    aspf: 'Relaxed permits matching organizational domains; strict requires exact domain match.',
+    adkim: 'Relaxed permits matching organizational domains; strict requires exact domain match.',
+    spf_pass: 'Select only if SPF authentication passed for the supplied identity.',
+    dkim_pass: 'Select only if DKIM authentication passed for the supplied signing domain.',
+    standard: 'Choose modern RFC 9989 or legacy RFC 7489 policy and alignment rules.'
+};
+for (const input of document.querySelectorAll('.auth-form [name], #security-domain, #security-selector')) {
+    const help = fieldHelp[input.name] || ({'security-domain':'Domain to query, e.g. example.com.','security-selector':'DKIM s= tag, e.g. mail or selector1.'}[input.id]);
+    if (!help) continue;
+    const label = input.closest('label') || document.querySelector('label[for="' + input.id + '"]');
+    if (!label) continue;
+    const details = document.createElement('details');
+    details.className = 'small text-body-secondary mb-2';
+    const summary = document.createElement('summary');
+    summary.textContent = 'ⓘ Field help';
+    const explanation = document.createElement('div');
+    explanation.textContent = help;
+    details.append(summary, explanation);
+    label.after(details);
+}
+document.querySelectorAll('.auth-form').forEach(form => {
+    const output = form.parentElement.querySelector('.auth-output');
+    const run = form.querySelector('[type=submit]');
+    const exportButton = form.querySelector('.export-result');
+    let result = null;
+    const mode = form.elements.namedItem('input_mode');
+    if (mode) mode.addEventListener('change', () => {
+        const paste = mode.value === 'paste';
+        form.querySelector('.header-upload').hidden = paste;
+        form.querySelector('.header-paste').hidden = !paste;
+        form.elements.message.disabled = paste;
+        form.elements.message.required = !paste;
+        form.elements.raw_headers.disabled = !paste;
+        form.elements.raw_headers.required = paste;
+    });
+    form.addEventListener('submit', async event => {
+        event.preventDefault();
+        result = null;
+        exportButton.disabled = true;
+        run.disabled = true;
+        output.textContent = 'Checking…';
+        try {
+            const fields = new FormData(form);
+            if (mode?.value === 'paste') {
+                fields.set('message', new Blob([fields.get('raw_headers')], {type:'text/plain'}), 'headers.txt');
+                fields.delete('raw_headers');
+            }
+            const file = fields.get('message');
+            if (file instanceof File && file.size > 2 * 1024 * 1024) throw new Error('Message exceeds 2 MiB');
+            const options = {method: 'POST', body: fields};
+            if (form.dataset.mode === 'json') {
+                const data = Object.fromEntries(fields);
+                for (const key of ['spf_pass', 'dkim_pass']) {
+                    if (form.elements.namedItem(key)) data[key] = form.elements.namedItem(key).checked;
+                }
+                options.headers = {'Content-Type': 'application/json'};
+                options.body = JSON.stringify(data);
+            }
+            const response = await fetch('/api/email-security/' + form.dataset.endpoint, options);
+            result = await response.json();
+            renderAuthResult(output, result, form.dataset.endpoint);
+            exportButton.disabled = !response.ok || !result.success;
+        } catch (error) {
+            output.textContent = 'Check unavailable: ' + error.message;
+        } finally {
+            run.disabled = false;
+        }
+    });
+    exportButton.addEventListener('click', () => {
+        if (!result) return;
+        const url = URL.createObjectURL(new Blob([JSON.stringify(result, null, 2)], {type: 'application/json'}));
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'smtp-security-' + form.dataset.endpoint + '.json';
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+});
+</script>
+{% endblock %}

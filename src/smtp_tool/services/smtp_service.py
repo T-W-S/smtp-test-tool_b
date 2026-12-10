@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import ast
 import logging
 import mimetypes
 import smtplib
@@ -18,19 +19,12 @@ from reportlab.pdfgen import canvas
 
 logger = logging.getLogger(__name__)
 
+DEFAULT_SMTP_TIMEOUT = 30
 DEFAULT_SMTP_PORT = 25
 DEFAULT_SSL_PORT = 465
 DEFAULT_SUBMISSION_PORT = 587
 
 EICAR_STRING = "X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*"
-
-# Prefixes used by smtplib's debug output that we clean up for readability
-_DEBUG_PREFIX_MAP = {
-    "send: b'": (8, "send: "),
-    "reply: b'": (9, "reply: "),
-    "data: b'": (8, "data: "),
-}
-
 
 def _setup_file_logging() -> None:
     log_dir = Path(
@@ -54,28 +48,71 @@ def _capture_smtp_log(
     smtp_log: list[str],
     prefix: str = "",
 ) -> None:
-    original_debug = smtp_instance._print_debug
+    started = time.monotonic()
+    awaiting_data = False
 
-    def custom_debug(self: object, *args: object) -> object:
-        message = " ".join(str(a) for a in args)
-
-        for marker, (strip_len, replacement) in _DEBUG_PREFIX_MAP.items():
-            if message.startswith(marker) and message.endswith("'"):
-                content = message[strip_len:-1]
-                content = content.replace("\\r\\n", "\n").replace("\\n", "\n")
-                message = f"{replacement}{content}"
-                break
-
-        smtp_log.append(f"{prefix}{message}")
-        return original_debug(self, *args)
+    def custom_debug(*args: object) -> None:
+        nonlocal awaiting_data
+        if not args:
+            return
+        label = str(args[0])
+        stamp = f"{prefix}[+{(time.monotonic() - started)*1000:.1f} ms]"
+        if label == "send:":
+            payload = args[1] if len(args) > 1 else b""
+            if awaiting_data:
+                awaiting_data = False
+                smtp_log.append(f"{stamp} CLIENT: [message content omitted]")
+                return
+            if isinstance(payload, str) and len(payload) <= 8192:
+                try:
+                    payload = ast.literal_eval(payload)
+                except (ValueError, SyntaxError):
+                    payload = b""
+            if isinstance(payload, (bytes, str)):
+                command = (payload.decode("utf-8", errors="replace") if isinstance(payload, bytes) else payload).rstrip("\r\n")
+                verb = command.split(" ", 1)[0].upper()
+                if verb in {"EHLO", "HELO", "MAIL", "RCPT", "DATA", "RSET", "NOOP", "QUIT", "STARTTLS"} and "\n" not in command and "\r" not in command:
+                    smtp_log.append(f"{stamp} CLIENT: {command}")
+                    return
+            smtp_log.append(f"{stamp} CLIENT: [redacted]")
+        elif label == "reply:":
+            parts = []
+            for arg in args[1:]:
+                if isinstance(arg, str) and len(arg) <= 8192:
+                    try:
+                        decoded = ast.literal_eval(arg)
+                        if isinstance(decoded, (bytes, str)):
+                            arg = decoded
+                    except (ValueError, SyntaxError):
+                        pass
+                if isinstance(arg, bytes):
+                    parts.append(arg.decode("utf-8", errors="replace").rstrip("\r\n"))
+                else:
+                    parts.append(str(arg))
+            smtp_log.append(f"{stamp} SERVER: " + " ".join(parts))
+        elif label.startswith("reply: retcode ("):
+            # smtplib emits this summary after the individual reply lines.
+            awaiting_data = label.startswith("reply: retcode (354)")
 
     smtp_instance._print_debug = custom_debug  # type: ignore[attr-defined]
+
+
+def _login_private(smtp: smtplib.SMTP, username: str, password: str) -> None:
+    # Suppress both client and server AUTH exchanges, including challenges.
+    smtp.set_debuglevel(0)
+    try:
+        smtp.login(username, password)
+    except smtplib.SMTPAuthenticationError as exc:
+        raise smtplib.SMTPAuthenticationError(exc.smtp_code, b"Authentication failed") from None
+    finally:
+        smtp.set_debuglevel(1)
 
 
 def _extract_tls_info(
     sock: ssl.SSLSocket,
     smtp_log: list[str],
     header: str,
+    no_tls_verify: bool = False,
 ) -> None:
     if not (hasattr(sock, "cipher") and callable(sock.cipher)):
         return
@@ -90,6 +127,7 @@ def _extract_tls_info(
     cipher_bits = cipher_info[2] if len(cipher_info) > 2 else "Unknown"
 
     smtp_log.append(f"{header}:")
+    smtp_log.append("  - Certificate verification: " + ("DISABLED (unverified peer)" if no_tls_verify else "Enabled"))
     smtp_log.append(f"  - Protocol: {tls_protocol}")
     smtp_log.append(f"  - Cipher: {cipher_name}")
     smtp_log.append(f"  - Version: {cipher_version}")
@@ -108,6 +146,13 @@ def _extract_tls_info(
             )
             if "notAfter" in cert:
                 smtp_log.append(f"  - Expires: {cert['notAfter']}")
+            if "notBefore" in cert:
+                smtp_log.append(f"  - Valid from: {cert['notBefore']}")
+            names = [value for kind, value in cert.get("subjectAltName", []) if kind in {"DNS", "IP Address"}]
+            if names:
+                smtp_log.append("  - Subject alternative names: " + ", ".join(names))
+        else:
+            smtp_log.append("  - Verified certificate metadata unavailable")
 
 
 def _create_ssl_context(no_tls_verify: bool) -> ssl.SSLContext:
@@ -116,6 +161,21 @@ def _create_ssl_context(no_tls_verify: bool) -> ssl.SSLContext:
         context.check_hostname = False
         context.verify_mode = ssl.CERT_NONE
     return context
+
+
+def _parse_capabilities(response: bytes | str | list[bytes | str]) -> list[str]:
+    """Parse smtplib EHLO response bytes, plus line lists used by test doubles."""
+    if isinstance(response, (bytes, str)):
+        chunks = [response]
+    else:
+        chunks = response
+
+    lines: list[str] = []
+    for chunk in chunks:
+        if isinstance(chunk, bytes):
+            chunk = chunk.decode("utf-8", errors="replace")
+        lines.extend(line.strip() for line in chunk.splitlines() if line.strip())
+    return lines
 
 
 class SMTPService:
@@ -221,14 +281,14 @@ class SMTPService:
 
             if use_ssl:
                 context = _create_ssl_context(no_tls_verify)
-                smtp = smtplib.SMTP_SSL(server, port, local_hostname=hostname, context=context)
+                smtp = smtplib.SMTP_SSL(server, port, local_hostname=hostname, context=context, timeout=DEFAULT_SMTP_TIMEOUT)
             else:
-                smtp = smtplib.SMTP(server, port, local_hostname=hostname)
+                smtp = smtplib.SMTP(server, port, local_hostname=hostname, timeout=DEFAULT_SMTP_TIMEOUT)
 
             with smtp:
                 if use_ssl:
                     try:
-                        _extract_tls_info(smtp.sock, smtp_log, "SSL/TLS Connection Details")  # type: ignore[arg-type]
+                        _extract_tls_info(smtp.sock, smtp_log, "SSL/TLS Connection Details", no_tls_verify=no_tls_verify)  # type: ignore[arg-type]
                     except Exception as exc:
                         smtp_log.append(f"SSL Info: {exc}")
 
@@ -252,7 +312,7 @@ class SMTPService:
                     smtp.starttls(context=context)
 
                     try:
-                        _extract_tls_info(smtp.sock, smtp_log, "TLS Connection Established")  # type: ignore[arg-type]
+                        _extract_tls_info(smtp.sock, smtp_log, "TLS Connection Established", no_tls_verify=no_tls_verify)  # type: ignore[arg-type]
                     except Exception as exc:
                         smtp_log.append(
                             f"TLS Info: Could not retrieve detailed TLS information: {exc}"
@@ -267,13 +327,32 @@ class SMTPService:
                         auth_methods = smtp.esmtp_features["auth"]
                         smtp_log.append("Authentication Info:")
                         smtp_log.append(f"  - Methods Available: {auth_methods}")
-                        smtp_log.append(f"  - Using: {username}")
+                        smtp_log.append("  - Credentials: [redacted]")
 
-                    smtp.login(username, password)
+                    _login_private(smtp, username, password)
                     smtp_log.append("  - Status: Authentication successful")
 
                 all_recipients = recipients + cc + bcc
-                smtp.sendmail(sender, all_recipients, msg.as_string(), mail_options=mail_options)
+                refused = smtp.sendmail(sender, all_recipients, msg.as_string(), mail_options=mail_options)
+                if refused:
+                    rejected = {
+                        address: {
+                            "code": code,
+                            "response": response.decode("utf-8", errors="replace") if isinstance(response, bytes) else str(response),
+                        }
+                        for address, (code, response) in refused.items()
+                    }
+                    accepted = [address for address in all_recipients if address not in rejected]
+                    smtp_log.append(f"Partial SMTP acceptance: {len(accepted)} accepted, {len(rejected)} rejected")
+                    return {
+                        "success": False,
+                        "partial": True,
+                        "error": f"Partial SMTP acceptance: {len(accepted)} accepted, {len(rejected)} rejected. Do not resend to accepted recipients.",
+                        "accepted_recipients": accepted,
+                        "rejected_recipients": rejected,
+                        "message_id": msg["Message-ID"],
+                        "smtp_log": smtp_log,
+                    }
 
             end_time = time.time()
             duration = end_time - start_time
@@ -315,9 +394,9 @@ class SMTPService:
         try:
             if use_ssl:
                 context = _create_ssl_context(no_tls_verify)
-                smtp = smtplib.SMTP_SSL(server, port, local_hostname=hostname, context=context)
+                smtp = smtplib.SMTP_SSL(server, port, local_hostname=hostname, context=context, timeout=DEFAULT_SMTP_TIMEOUT)
             else:
-                smtp = smtplib.SMTP(server, port, local_hostname=hostname)
+                smtp = smtplib.SMTP(server, port, local_hostname=hostname, timeout=DEFAULT_SMTP_TIMEOUT)
 
             with smtp:
                 smtp.set_debuglevel(1)
@@ -334,6 +413,10 @@ class SMTPService:
                 else:
                     server_info = smtp.ehlo()
 
+                code, response = server_info
+                if code != 250:
+                    raise smtplib.SMTPHeloError(code, response)
+
                 if use_tls and not use_ssl:
                     context = _create_ssl_context(no_tls_verify)
                     smtp.starttls(context=context)
@@ -342,15 +425,16 @@ class SMTPService:
                     else:
                         server_info = smtp.ehlo()
 
-                if username and password:
-                    smtp.login(username, password)
+                code, response = server_info
+                if code != 250:
+                    raise smtplib.SMTPHeloError(code, response)
 
-                capabilities: list[str] = []
-                if hasattr(server_info, "__getitem__") and len(server_info) > 1:
-                    for item in server_info[1]:
-                        if isinstance(item, bytes):
-                            item = item.decode("utf-8")
-                        capabilities.append(item)
+                if username and password:
+                    _login_private(smtp, username, password)
+
+                capabilities = _parse_capabilities(response)
+                if use_ssl or use_tls:
+                    _extract_tls_info(smtp.sock, smtp_log, "TLS connection", no_tls_verify=no_tls_verify)
 
             logger.info("Successfully connected to SMTP server %s:%d", server, port)
             return {
@@ -376,7 +460,6 @@ class SMTPService:
         self,
         filename: str = "test.pdf",
         malformed: bool = False,
-        active_content: bool = False,
     ) -> tuple[str, bytes]:
         buffer = BytesIO()
 
@@ -390,59 +473,17 @@ class SMTPService:
             pdf.drawString(100, 750, "Test PDF Document")
             pdf.drawString(100, 700, "Generated for SMTP Testing")
 
-            if active_content:
-                pdf.setFillColorRGB(1, 0, 0)
-                pdf.drawString(100, 650, "WARNING: This PDF contains simulated active content!")
-                pdf.setFillColorRGB(0, 0, 0)
-                pdf.drawString(100, 630, "This PDF simulates having JavaScript that would:")
-                pdf.drawString(120, 610, "- Auto-execute when the document is opened")
-                pdf.drawString(120, 590, "- Potentially access network resources")
-                pdf.drawString(120, 570, "- Could attempt to exploit reader vulnerabilities")
-
-                pdf.setFillColorRGB(1, 0, 0)
-                pdf.rect(100, 500, 200, 40, fill=1)
-                pdf.setFillColorRGB(1, 1, 1)
-                pdf.drawString(125, 520, "SIMULATED MALICIOUS BUTTON")
-
-                pdf.setAuthor("SMTP Testing Tool - Security Test")
-                pdf.setTitle("TEST - PDF with Active Content")
-                pdf.setSubject("SECURITY TEST - JavaScript simulation")
-                pdf.setKeywords("security test javascript active content")
-
-                # OpenAction triggers email security systems to flag the PDF
-                buffer.write(
-                    b"%OpenAction <</S/JavaScript/JS(app.alert("
-                    b"'This is a simulated JavaScript alert. "
-                    b"In a real malicious PDF, arbitrary code could run here."
-                    b"\\nThis file is used for testing email security systems.'))>>"
-                )
-
             pdf.save()
 
         buffer.seek(0)
         return filename, buffer.getvalue()
 
-    def create_spf_test_email(self, recipient: str) -> dict[str, object]:
+    def create_spf_test_email(self, recipient: str, sender: str = "spf-test@example.com") -> dict[str, object]:
         return {
-            "sender": "spf-test@gmail.com",
+            "sender": sender,
             "recipients": [recipient],
             "subject": "SPF Test Email",
-            "body": (
-                "This is a test email specifically for checking SPF validation.\n"
-                "\n"
-                "The From: address claims to be from gmail.com, but this email was not sent "
-                "from Google's servers.\n"
-                "This should cause SPF (Sender Policy Framework) to fail because:\n"
-                "- Gmail has SPF records published in DNS\n"
-                "- This mail server is not authorized to send from gmail.com\n"
-                "- The receiving server should detect this SPF failure\n"
-                "\n"
-                "This test is useful for confirming that SPF checks are working properly "
-                "on the receiving mail server.\n"
-            ),
+            "body": "SPF test message. Inspect the receiving server's Authentication-Results. SPF depends on the connecting IP and envelope sender domain; no outcome is assumed.",
             "body_type": "plain",
-            "custom_headers": {
-                "X-SMTP-Test": "SPF-Test",
-                "X-SPF-Test": "This email should fail SPF validation",
-            },
+            "custom_headers": {"X-SMTP-Test": "SPF-Test"},
         }

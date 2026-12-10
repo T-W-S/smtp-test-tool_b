@@ -35,16 +35,17 @@
     const icon = icons[type] ?? icons.info;
 
     const toastEl = document.createElement('div');
-    toastEl.className = 'toast show align-items-center border-0';
+    toastEl.className = 'toast show align-items-center smtp-notification';
+    toastEl.dataset.status = Object.hasOwn(icons, type) ? type : 'info';
     toastEl.setAttribute('role', 'alert');
     toastEl.setAttribute('aria-live', 'assertive');
     toastEl.setAttribute('aria-atomic', 'true');
 
     toastEl.innerHTML = `
-      <div class="toast-header bg-${type} text-white">
+      <div class="toast-header">
         <i class="fas ${icon} me-2"></i>
         <strong class="me-auto">${type.charAt(0).toUpperCase() + type.slice(1)}</strong>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="toast" aria-label="Close"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Close"></button>
       </div>
       <div class="toast-body">${escapeHtml(message)}</div>
     `;
@@ -68,6 +69,46 @@
   /**
    * Escape HTML to prevent XSS in toast messages.
    */
+  function appendConnectionTranscript(status, data) {
+    if (!status || !Array.isArray(data.smtp_log) || !data.smtp_log.length) return;
+    const details = document.createElement('details');
+    details.className = 'border rounded p-3 mt-3';
+    const summary = document.createElement('summary');
+    summary.textContent = 'SMTP transcript and TLS diagnostics';
+    const pre = document.createElement('pre');
+    pre.className = 'small mt-3 mb-0';
+    pre.style.whiteSpace = 'pre-wrap';
+    pre.style.overflowWrap = 'anywhere';
+    pre.style.maxHeight = '320px';
+    pre.style.overflowY = 'auto';
+    pre.textContent = data.smtp_log.join('\n');
+    details.append(summary, pre);
+    status.append(details);
+  }
+
+  function addSavedAddress(kind, email) {
+    const menu = document.querySelector('[aria-labelledby="' + kind + 'Dropdown"]');
+    if (!menu || Array.from(menu.querySelectorAll('.saved-' + kind)).some(item => item.dataset.email === email)) return;
+    const row = document.createElement('li');
+    row.className = 'd-flex align-items-center';
+    const link = document.createElement('a');
+    link.className = 'dropdown-item saved-' + kind + ' flex-grow-1';
+    link.href = '#';
+    link.dataset.email = email;
+    link.textContent = email;
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'btn btn-sm btn-outline-danger me-2 delete-' + kind + '-item';
+    remove.dataset.email = email;
+    remove.setAttribute('aria-label', 'Delete ' + email);
+    const icon = document.createElement('i');
+    icon.className = 'fas fa-trash';
+    remove.append(icon);
+    row.append(link, remove);
+    const divider = menu.querySelector('.dropdown-divider')?.closest('li');
+    menu.insertBefore(row, divider || menu.firstChild);
+  }
+
   function escapeHtml(str) {
     const div = document.createElement('div');
     div.textContent = str;
@@ -164,7 +205,6 @@
     const htmlToggle = $('#htmlToggle');
     const bodyTypeField = $('#body_type') ?? $('input[name="body_type"]');
     const profileSelect = $('#profile');
-    const templateSelect = $('#template');
 
     // -- Duplicate-prevention: add a unique request ID hidden field ----------
     if (emailForm) {
@@ -193,6 +233,7 @@
       sendButton.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Sending…';
 
       const formData = new FormData(emailForm);
+      if (emailForm.dataset.customHeaders) formData.set('custom_headers', emailForm.dataset.customHeaders);
 
       // Body type / HTML formatting
       const isHtml = htmlToggle?.checked;
@@ -233,10 +274,23 @@
         const modalMessage = $('#statusMessage');
         const statusModal = $('#statusModal');
 
-        if (data.success) {
-          modalHeader?.classList.remove('bg-danger');
+        modalHeader?.classList.remove('bg-warning', 'bg-success', 'bg-danger');
+        if (data.partial) {
+          modalHeader?.classList.add('bg-warning');
+          if (modalTitle) modalTitle.textContent = 'Partial acceptance';
+          if (modalMessage) {
+            const lines = [data.message, '', 'Accepted recipients:'];
+            for (const address of data.accepted_recipients || []) lines.push(address);
+            lines.push('', 'Rejected recipients:');
+            for (const [address, reason] of Object.entries(data.rejected_recipients || {})) {
+              lines.push(address + ': ' + reason.code + ' ' + reason.response);
+            }
+            modalMessage.style.whiteSpace = 'pre-wrap';
+            modalMessage.textContent = lines.join('\n');
+          }
+        } else if (data.success) {
           modalHeader?.classList.add('bg-success');
-          if (modalTitle) modalTitle.textContent = 'Success';
+          if (modalTitle) modalTitle.textContent = 'Accepted by SMTP server';
           if (modalMessage) modalMessage.textContent = data.message;
         } else {
           modalHeader?.classList.remove('bg-success');
@@ -273,42 +327,12 @@
     // -- Form reset: clear special attachment data ----------------------------
     const resetBtn = emailForm?.querySelector('button[type="reset"]');
     resetBtn?.addEventListener('click', () => {
+      delete emailForm.dataset.customHeaders;
       delete emailForm.dataset.specialAttachment;
       const badge = $('#specialAttachmentBadge');
       if (badge) {
         badge.classList.add('d-none');
         badge.classList.remove('d-inline-flex');
-      }
-    });
-
-    // -- Template loading -----------------------------------------------------
-    templateSelect?.addEventListener('change', async () => {
-      const templateName = templateSelect.value;
-      if (!templateName) return;
-      console.log('Template selected:', templateName);
-
-      if (bodyField) bodyField.disabled = true;
-      if (subjectField) subjectField.disabled = true;
-
-      try {
-        const data = await fetchJSON(
-          '/get_template/' + encodeURIComponent(templateName)
-        );
-        if (data.success) {
-          const tpl = data.template;
-          if (subjectField) subjectField.value = tpl.subject;
-          if (bodyField) bodyField.value = tpl.body;
-          if (htmlToggle) htmlToggle.checked = tpl.body_type === 'html';
-          if (bodyTypeField) bodyTypeField.value = tpl.body_type === 'html' ? 'html' : 'plain';
-        } else {
-          showToast('Error loading template: ' + (data.message ?? 'Unknown'), 'danger');
-        }
-      } catch (err) {
-        console.error('Template error:', err);
-        showToast('Error loading template.', 'danger');
-      } finally {
-        if (bodyField) bodyField.disabled = false;
-        if (subjectField) subjectField.disabled = false;
       }
     });
 
@@ -353,6 +377,7 @@
           if (connectionStatus)
             connectionStatus.innerHTML = `<div class="alert alert-danger"><i class="fas fa-times-circle me-2"></i>Connection failed: ${escapeHtml(data.error ?? 'Unknown error')}</div>`;
         }
+        appendConnectionTranscript(connectionStatus, data);
       } catch (err) {
         if (connectionStatus)
           connectionStatus.innerHTML = `<div class="alert alert-danger"><i class="fas fa-times-circle me-2"></i>Error testing connection.</div>`;
@@ -456,8 +481,8 @@
               body: JSON.stringify({ email }),
             });
             if (data.success) {
+              addSavedAddress('sender', email);
               showToast('Sender saved successfully.', 'success');
-              location.reload();
             } else {
               showToast('Error saving sender: ' + (data.message ?? ''), 'danger');
             }
@@ -502,8 +527,8 @@
               body: JSON.stringify({ email: emailToSave }),
             });
             if (data.success) {
+              addSavedAddress('recipient', emailToSave);
               showToast('Recipient saved successfully.', 'success');
-              location.reload();
             } else {
               showToast('Error saving recipient: ' + (data.message ?? ''), 'danger');
             }
@@ -533,13 +558,19 @@
         (async () => {
           try {
             const params = new URLSearchParams({ test_type: testType });
+            const sender = $('#sender')?.value.trim();
+            const recipient = $('#recipients')?.value.trim();
+            if (testType === 'spf' && sender) params.set('sender', sender);
+            if (recipient) params.set('recipient', recipient);
             const data = await fetchJSON('/get_test_data?' + params.toString());
 
             if (data.success) {
               const td = data.test_data;
+              if (td.custom_headers) emailForm.dataset.customHeaders = JSON.stringify(td.custom_headers);
+              else delete emailForm.dataset.customHeaders;
 
-              if (td.sender) { const f = $('#sender'); if (f) f.value = td.sender; }
-              if (td.recipients) { const f = $('#recipients'); if (f) f.value = td.recipients.join(', '); }
+              if (td.sender) { const f = $('#sender'); if (f && (testType === 'spf' || !f.value.trim())) f.value = td.sender; }
+              if (td.recipients) { const f = $('#recipients'); if (f && !f.value.trim()) f.value = td.recipients.join(', '); }
               if (td.subject) { if (subjectField) subjectField.value = td.subject; }
               if (td.body) { if (bodyField) bodyField.value = td.body; }
 
@@ -551,8 +582,7 @@
                 if (bodyTypeField) bodyTypeField.value = 'plain';
               }
 
-              if (td.cc) { const f = $('#cc'); if (f) f.value = td.cc.join(', '); }
-              if (td.bcc) { const f = $('#bcc'); if (f) f.value = td.bcc.join(', '); }
+              // Preserve explicitly entered CC and BCC recipients.
 
               showToast('Test data loaded. Review and click "Send Email" to proceed.', 'info');
 
@@ -565,17 +595,7 @@
                 let attachmentName = '';
                 switch (aType) {
                   case 'pdf':
-                    attachmentName = td.special_attachment.malformed
-                      ? 'Malformed PDF'
-                      : td.special_attachment.active_content
-                        ? 'PDF with Active Content'
-                        : 'PDF';
-                    break;
-                  case 'docx':
-                    attachmentName = 'DOCX Document';
-                    break;
-                  case 'xlsx':
-                    attachmentName = 'Excel Spreadsheet';
+                    attachmentName = 'Malformed PDF';
                     break;
                   case 'eicar':
                     attachmentName = 'EICAR Test File';
@@ -592,7 +612,6 @@
 
                   if (
                     aType === 'eicar' ||
-                    (aType === 'pdf' && td.special_attachment.active_content) ||
                     td.special_attachment.malformed
                   ) {
                     badge.classList.remove('bg-info');
@@ -715,6 +734,7 @@
             if (status)
               status.innerHTML = `<div class="alert alert-danger"><i class="fas fa-times-circle me-2"></i>Connection failed: ${escapeHtml(data.error ?? 'Unknown error')}</div>`;
           }
+          appendConnectionTranscript(status, data);
         } catch (err) {
           console.error('Error testing connection:', err);
           if (status)
@@ -821,96 +841,6 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Page: Templates  (templates.js)
-  // ---------------------------------------------------------------------------
-
-  function initTemplatesPage() {
-    // -- Template HTML toggle -------------------------------------------------
-    const htmlToggle = $('#template_html_toggle');
-    const bodyTypeField = $('#template_body_type');
-    htmlToggle?.addEventListener('change', () => {
-      if (bodyTypeField) bodyTypeField.value = htmlToggle.checked ? 'html' : 'plain';
-    });
-
-    // -- View template --------------------------------------------------------
-    for (const btn of $$('.view-template')) {
-      btn.addEventListener('click', async () => {
-        const templateName = btn.dataset.template;
-
-        try {
-          const data = await fetchJSON('/get_template/' + encodeURIComponent(templateName));
-          if (data.success) {
-            const tpl = data.template;
-            const titleEl = $('#viewTemplateTitle');
-            const subjectEl = $('#viewTemplateSubject');
-            const textEl = $('#viewTemplateBodyText');
-            const htmlEl = $('#viewTemplateBodyHtml');
-
-            if (titleEl) titleEl.textContent = 'Template: ' + templateName;
-            if (subjectEl) subjectEl.textContent = tpl.subject || '(No subject)';
-
-            if (tpl.body_type === 'html') {
-              textEl?.classList.add('d-none');
-              htmlEl?.classList.remove('d-none');
-
-              if (htmlEl) {
-                const doc = htmlEl.contentDocument ?? htmlEl.contentWindow?.document;
-                if (doc) {
-                  doc.open();
-                  doc.write(tpl.body);
-                  doc.close();
-                }
-              }
-            } else {
-              htmlEl?.classList.add('d-none');
-              textEl?.classList.remove('d-none');
-              if (textEl) textEl.textContent = tpl.body;
-            }
-
-            showModal($('#viewTemplateModal'));
-
-            // Wire up "Use template" button
-            const useBtn = $('#useTemplateButton');
-            if (useBtn) {
-              // Remove old listeners by cloning
-              const newBtn = useBtn.cloneNode(true);
-              useBtn.parentNode?.replaceChild(newBtn, useBtn);
-              newBtn.addEventListener('click', () => {
-                window.location.href = '/?template=' + encodeURIComponent(templateName);
-              });
-            }
-          } else {
-            showToast('Error loading template: ' + (data.message ?? ''), 'danger');
-          }
-        } catch (err) {
-          console.error('Error loading template:', err);
-          showToast('Error loading template.', 'danger');
-        }
-      });
-    }
-
-    // -- Edit template (placeholder) ------------------------------------------
-    for (const btn of $$('.edit-template')) {
-      btn.addEventListener('click', () => {
-        const templateName = btn.dataset.template;
-        showToast('Edit functionality would be implemented here for template: ' + templateName, 'info');
-      });
-    }
-
-    // -- Delete template ------------------------------------------------------
-    for (const btn of $$('.delete-template')) {
-      btn.addEventListener('click', () => {
-        const templateName = btn.dataset.template;
-        const nameEl = $('#deleteTemplateName');
-        const formEl = $('#deleteTemplateForm');
-        if (nameEl) nameEl.textContent = templateName;
-        if (formEl) formEl.setAttribute('action', '/delete_template/' + templateName);
-        showModal($('#deleteTemplateModal'));
-      });
-    }
-  }
-
-  // ---------------------------------------------------------------------------
   // Confirmation Toast (replaces confirm() / alert())
   // ---------------------------------------------------------------------------
 
@@ -979,13 +909,6 @@
       initSettingsPage();
     }
 
-    // Templates page
-    if (
-      document.querySelector('.template-card') ||
-      document.querySelector('.view-template')
-    ) {
-      initTemplatesPage();
-    }
   });
 
   window.showToast = showToast;

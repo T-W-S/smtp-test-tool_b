@@ -29,7 +29,7 @@ settings_bp = Blueprint("settings_bp", __name__)
 @settings_bp.route("/settings")
 def settings_page():
     """Render the settings page for managing SMTP profiles."""
-    smtp_profiles = config_service.get_profiles()
+    smtp_profiles = config_service.get_profiles(include_passwords=False)
     return render_template("settings.html", smtp_profiles=smtp_profiles)
 
 
@@ -72,7 +72,18 @@ def update_settings():
         if not settings_data["send_hostname"]:
             settings_data["send_hostname"] = socket.gethostname()
 
-        config_service.update_settings(settings_data)
+        if settings_data["log_level"] not in {"DEBUG", "INFO", "WARNING", "ERROR"}:
+            raise ValueError("Invalid logging level")
+        if not 1 <= settings_data["log_retention_days"] <= 365:
+            raise ValueError("Retention must be between 1 and 365 days")
+        if not 1 <= settings_data["max_attachment_size_mb"] <= 100:
+            raise ValueError("Attachment limit must be between 1 and 100 MB")
+        if any(ch.isspace() for ch in settings_data["send_hostname"]):
+            raise ValueError("Hostname must not contain whitespace")
+        if not config_service.update_settings(settings_data):
+            raise RuntimeError("Settings could not be saved")
+        from smtp_tool import apply_log_level
+        apply_log_level(settings_data["log_level"])
         flash("Settings updated successfully", "success")
         return redirect(url_for("settings_bp.advanced_settings"))
 

@@ -53,7 +53,7 @@ _DEFAULT_SETTINGS: dict[str, Any] = {
 # ========================================================================
 
 
-def get_profiles() -> dict[str, dict[str, Any]]:
+def get_profiles(include_passwords: bool = True) -> dict[str, dict[str, Any]]:
     """Return all profiles as a dict keyed by profile name."""
     try:
         profiles: list[Profile] = Profile.query.all()
@@ -65,7 +65,7 @@ def get_profiles() -> dict[str, dict[str, Any]]:
                 "use_ssl": p.use_ssl,
                 "no_tls_verify": p.no_tls_verify,
                 "username": p.username,
-                "password": p.password,
+                **({"password": p.password} if include_passwords else {}),
             }
             for p in profiles
         }
@@ -106,8 +106,9 @@ def add_profile(profile_data: dict[str, Any]) -> bool:
             existing.use_tls = profile_data["use_tls"]
             existing.use_ssl = profile_data["use_ssl"]
             existing.no_tls_verify = profile_data.get("no_tls_verify", False)
+            if not profile_data["username"] or profile_data["password"] or existing.username != profile_data["username"]:
+                existing.password = profile_data["password"]
             existing.username = profile_data["username"]
-            existing.password = profile_data["password"]
             existing.updated_at = datetime.now(UTC)
         else:
             profile = Profile(
@@ -129,6 +130,23 @@ def add_profile(profile_data: dict[str, Any]) -> bool:
         db.session.rollback()
         logger.error(f"Failed to save profile: {e}")
         return False
+
+
+def init_mailpit_profile() -> None:
+    """Seed a local test profile only when no existing local profile is present."""
+    if Profile.query.filter_by(server="mailpit", port=1025).first() is not None:
+        return
+    if Profile.query.filter_by(name="Mailpit - Local Inbox").first() is not None:
+        return
+    add_profile({
+        "name": "Mailpit - Local Inbox",
+        "server": "mailpit",
+        "port": 1025,
+        "use_tls": False,
+        "use_ssl": False,
+        "username": "",
+        "password": "",
+    })
 
 
 def delete_profile(name: str) -> bool:
@@ -239,9 +257,19 @@ def delete_template(name: str) -> bool:
 # ========================================================================
 
 
+def prune_expired_logs():
+    """Expire stored send history using database creation timestamps."""
+    from datetime import UTC, timedelta
+    days = int(get_settings().get("log_retention_days", 30))
+    cutoff = datetime.now(UTC) - timedelta(days=max(1, min(days, 365)))
+    LogEntry.query.filter(LogEntry.created_at < cutoff).delete(synchronize_session=False)
+
+
 def get_logs() -> list[dict[str, Any]]:
     """Return all log entries as a list of dicts."""
     try:
+        prune_expired_logs()
+        db.session.commit()
         entries: list[LogEntry] = LogEntry.query.order_by(LogEntry.id.asc()).all()
         return [_log_entry_to_dict(e) for e in entries]
     except Exception as e:
@@ -276,6 +304,7 @@ def add_log_entry(log_entry: dict[str, Any]) -> bool:
         db.session.add(entry)
         db.session.flush()  # assign id so we can count
 
+        prune_expired_logs()
         # Enforce cap: delete oldest entries exceeding MAX_LOG_ENTRIES
         total = LogEntry.query.count()
         if total > MAX_LOG_ENTRIES:

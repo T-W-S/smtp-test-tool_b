@@ -3,6 +3,27 @@
 {% block title %}Send Email{% endblock %}
 
 {% block content %}
+{% if config.MAILPIT_UI_URL or config.MAILPIT_UI_PORT %}
+<section class="card mb-3" aria-labelledby="inbox-heading">
+    <div class="card-body">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+            <div>
+                <h2 class="h5 mb-1" id="inbox-heading"><i class="fas fa-inbox me-2"></i>Local test inbox</h2>
+                <span id="inbox-health" class="badge text-bg-secondary" role="status">Checking…</span>
+            </div>
+            <div class="d-flex gap-4">
+                <div><div class="small text-body-secondary">Messages</div><strong class="fs-4" id="inbox-total">—</strong></div>
+                <div><div class="small text-body-secondary">Unread</div><strong class="fs-4" id="inbox-unread">—</strong></div>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <button type="button" id="inbox-refresh" class="btn btn-sm btn-outline-secondary">Refresh</button>
+                <a id="inbox-open" class="btn btn-sm btn-primary" href="{{ config.MAILPIT_UI_URL or '#' }}" target="_blank" rel="noopener noreferrer">Open inbox <i class="fas fa-external-link-alt ms-1"></i></a>
+            </div>
+        </div>
+        <p class="small text-body-secondary mb-0 mt-2">Use your local Mailpit SMTP profile to capture test messages without external delivery.</p>
+    </div>
+</section>
+{% endif %}
 <div class="row mb-3">
     <div class="col-lg-12">
         <div class="card shadow mb-3">
@@ -14,23 +35,25 @@
                     <div class="col-md-12">
                         <p class="mb-2">Generate pre-configured test emails for various testing scenarios:</p>
                         <div class="d-flex flex-wrap gap-2 mt-1 mb-3">
+                            <button type="button" class="btn btn-sm btn-outline-secondary special-test" data-test="plain"><i class="fas fa-file-alt me-1"></i>Plain Text</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary special-test" data-test="html"><i class="fas fa-code me-1"></i>HTML Email</button>
                             <!-- Attachment Test Buttons -->
-                            <button class="btn btn-sm btn-outline-primary special-test" data-test="pdf-malformed">
+                            <button class="btn btn-sm btn-outline-secondary special-test" data-test="pdf-malformed">
                                 <i class="fas fa-file-pdf me-1"></i>Malformed PDF
                             </button>
 
-                            <div class="mx-1"></div> <!-- Spacer -->
+
 
                             <!-- Security Test Buttons -->
-                            <button class="btn btn-sm btn-outline-warning special-test" data-test="eicar">
+                            <button class="btn btn-sm btn-outline-secondary special-test" data-test="eicar">
                                 <i class="fas fa-virus-slash me-1"></i>EICAR Test
                             </button>
-                            <button class="btn btn-sm btn-outline-warning special-test" data-test="spf">
+                            <button class="btn btn-sm btn-outline-secondary special-test" data-test="spf">
                                 <i class="fas fa-address-card me-1"></i>SPF Test
                             </button>
                         </div>
 
-                        <div class="alert alert-info mb-3">
+                        <div class="alert alert-info mb-0">
                             <i class="fas fa-info-circle me-2"></i>Click any test button to pre-fill the email form with test data. Review and click "Send Email" to proceed.
                         </div>
                     </div>
@@ -49,7 +72,7 @@
             <div class="card-body">
                 <form id="emailForm" enctype="multipart/form-data">
                     <div class="row mb-3">
-                        <div class="col-md-4">
+                        <div class="col-md-6">
                             <label for="profile" class="form-label">SMTP Profile:</label>
                             <div class="input-group">
                                 <select class="form-select" id="profile" name="profile" required>
@@ -63,16 +86,7 @@
                                 </button>
                             </div>
                         </div>
-                        <div class="col-md-4">
-                            <label for="template" class="form-label">Email Template:</label>
-                            <select class="form-select custom-select" id="template" name="template" style="max-height: 200px;">
-                                <option value="" selected>No template</option>
-                                {% for name, template in email_templates.items() %}
-                                <option value="{{ name }}">{{ name }}</option>
-                                {% endfor %}
-                            </select>
-                        </div>
-                        <div class="col-md-4">
+                        <div class="col-md-6">
                             <label for="sender" class="form-label">From:</label>
                             <div class="input-group">
                                 <input type="email" class="form-control" id="sender" name="sender" placeholder="sender@example.com" value="{{ default_sender }}" required>

@@ -35,13 +35,13 @@
                                     <option value="WARNING" {% if settings.log_level == 'WARNING' %}selected{% endif %}>Warning</option>
                                     <option value="ERROR" {% if settings.log_level == 'ERROR' %}selected{% endif %}>Error</option>
                                 </select>
-                                <small class="form-text text-muted">Determines the verbosity of application logs.</small>
+                                <small class="form-text text-muted">Determines application log verbosity. Applied on subsequent requests in each worker.</small>
                             </div>
                             <div class="mb-3">
                                 <label for="log_retention_days" class="form-label">Log Retention (days):</label>
                                 <input type="number" class="form-control" id="log_retention_days" name="log_retention_days"
                                     value="{{ settings.log_retention_days }}" min="1" max="365">
-                                <small class="form-text text-muted">Number of days to keep email sending logs.</small>
+                                <small class="form-text text-muted">Number of days to keep email sending history. Expired entries are removed when history is read or a message is logged.</small>
                             </div>
                         </div>
                     </div>
@@ -52,7 +52,7 @@
                                 <label for="max_attachment_size_mb" class="form-label">Max Attachment Size (MB):</label>
                                 <input type="number" class="form-control" id="max_attachment_size_mb" name="max_attachment_size_mb"
                                     value="{{ settings.max_attachment_size_mb }}" min="1" max="100">
-                                <small class="form-text text-muted">Maximum size of email attachments in megabytes.</small>
+                                <small class="form-text text-muted">Maximum combined attachment size. Email uploads allow an additional 2 MB for message fields and multipart overhead.</small>
                             </div>
                         </div>
                         <div class="col-md-6">
@@ -60,7 +60,7 @@
                                 <input class="form-check-input" type="checkbox" id="log_smtp_traffic" name="log_smtp_traffic"
                                     {% if settings.log_smtp_traffic %}checked{% endif %}>
                                 <label class="form-check-label" for="log_smtp_traffic">Log SMTP Traffic</label>
-                                <small class="form-text text-muted d-block">Record detailed SMTP communication in logs.</small>
+                                <small class="form-text text-muted d-block">Store the sanitised SMTP transcript in sending history. Connection diagnostics remain available.</small>
                             </div>
                             <div class="form-check form-switch mb-3">
                                 <input class="form-check-input" type="checkbox" id="log_message_content" name="log_message_content"

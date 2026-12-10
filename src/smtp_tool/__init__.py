@@ -10,10 +10,12 @@ import json
 import logging
 import logging.handlers
 import os
+import secrets
+from urllib.request import urlopen
 from datetime import datetime
 from pathlib import Path
 
-from flask import Flask, jsonify
+from flask import Flask, jsonify, request
 
 from smtp_tool.models import db
 
@@ -46,9 +48,13 @@ def create_app(test_config: dict | None = None) -> Flask:
     )
 
     # Core config ---------------------------------------------------------
-    app.config["SECRET_KEY"] = os.environ.get(
-        "SESSION_SECRET", "default-secret-key-for-development"
-    )
+    app.config["SECRET_KEY"] = os.environ.get("SESSION_SECRET") or secrets.token_hex(32)
+    app.config["SESSION_COOKIE_HTTPONLY"] = True
+    app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+    app.config["SESSION_COOKIE_SECURE"] = os.environ.get("SESSION_COOKIE_SECURE", "").lower() in {"1", "true", "yes"}
+    app.config["MAILPIT_API_ENABLED"] = os.environ.get("MAILPIT_API_ENABLED", "").lower() in {"1", "true", "yes"}
+    app.config["MAILPIT_UI_PORT"] = os.environ.get("MAILPIT_UI_PORT", "")
+    app.config["MAILPIT_UI_URL"] = os.environ.get("MAILPIT_UI_URL", "")
     app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024  # 10 MB
     app.config["SQLALCHEMY_DATABASE_URI"] = db_uri
     app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
@@ -56,6 +62,10 @@ def create_app(test_config: dict | None = None) -> Flask:
     # Allow test_config to override anything, including the DB URI --------
     if test_config is not None:
         app.config.update(test_config)
+
+    from smtp_tool.services.credentials import load_key
+
+    app.extensions["credential_cipher"] = load_key(Path(config_dir), app.testing)
 
     # Logging -------------------------------------------------------------
     _configure_logging(app)
@@ -71,8 +81,21 @@ def create_app(test_config: dict | None = None) -> Flask:
 
         config_service.migrate_from_json(config_dir)
 
-        # Seed default templates if the table is empty --------------------
-        config_service.init_default_templates()
+        if os.environ.get("MAILPIT_SEED_PROFILE", "").lower() in {"1", "true", "yes"}:
+            config_service.init_mailpit_profile()
+
+    @app.before_request
+    def refresh_runtime_settings():
+        from smtp_tool.services.config_service import get_settings
+        if request.endpoint == "email.send_email":
+            limit = max(1, min(100, int(get_settings().get("max_attachment_size_mb", 10))))
+            request.max_content_length = (limit + 2) * 1024 * 1024
+        if not app.testing:
+            apply_log_level(get_settings().get("log_level", "INFO"))
+
+    @app.errorhandler(413)
+    def request_too_large(error):
+        return jsonify({"success": False, "message": "Upload exceeds the request size limit"}), 413
 
     # Request cache for duplicate prevention (shared mutable dict) --------
     app.extensions["request_cache"] = {}
@@ -89,7 +112,6 @@ def create_app(test_config: dict | None = None) -> Flask:
     _blueprint_imports: list[tuple[str, str]] = [
         ("smtp_tool.blueprints.email", "email_bp"),
         ("smtp_tool.blueprints.profiles", "profiles_bp"),
-        ("smtp_tool.blueprints.templates_bp", "templates_bp"),
         ("smtp_tool.blueprints.settings", "settings_bp"),
         ("smtp_tool.blueprints.logs", "logs_bp"),
         ("smtp_tool.blueprints.addresses", "addresses_bp"),
@@ -107,6 +129,20 @@ def create_app(test_config: dict | None = None) -> Flask:
                 "Skipping blueprint %s.%s: %s", _module_path, _attr_name, _exc
             )
 
+    @app.get("/api/mailpit/status")
+    def mailpit_status():
+        """Read only inbox counts from the fixed internal Mailpit endpoint."""
+        if not app.config["MAILPIT_API_ENABLED"]:
+            return jsonify({"available": False, "enabled": False})
+        try:
+            with urlopen("http://mailpit:8025/api/v1/messages?limit=1", timeout=2) as response:
+                data = json.load(response)
+            total = int(data["total"])
+            unread = int(data["unread"])
+            return jsonify({"available": True, "enabled": True, "total": total, "unread": unread})
+        except (OSError, ValueError, KeyError, TypeError):
+            return jsonify({"available": False, "enabled": True}), 503
+
     # Health-check route (registered directly on app) ---------------------
     @app.route("/health_check")
     def health_check() -> tuple:
@@ -121,7 +157,7 @@ def create_app(test_config: dict | None = None) -> Flask:
         status = "ok" if db_ok else "degraded"
         payload = {
             "status": status,
-            "version": "2.0.0",
+            "version": "2.1.0",
             "timestamp": datetime.now().isoformat(),
         }
         code = 200 if db_ok else 503
@@ -178,3 +214,14 @@ def _configure_logging(app: Flask) -> None:
     if not root_logger.handlers:
         root_logger.addHandler(file_handler)
         root_logger.addHandler(stream_handler)
+
+
+def apply_log_level(name):
+    """Apply the persisted level to application logging in this worker."""
+    level = getattr(logging, str(name).upper(), logging.INFO)
+    if not isinstance(level, int):
+        level = logging.INFO
+    root = logging.getLogger()
+    root.setLevel(level)
+    for handler in root.handlers:
+        handler.setLevel(level)

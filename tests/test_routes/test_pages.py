@@ -16,9 +16,11 @@ class TestPageRoutes:
         response = client.get("/settings")
         assert response.status_code == 200
 
-    def test_templates_page(self, client):
-        response = client.get("/templates")
-        assert response.status_code == 200
+    def test_templates_page_retired(self, client):
+        assert client.get("/templates").status_code == 404
+        assert client.get("/get_template/example").status_code == 404
+        assert client.post("/add_template").status_code == 404
+        assert client.post("/delete_template/example").status_code == 404
 
     def test_logs_page(self, client):
         response = client.get("/logs")

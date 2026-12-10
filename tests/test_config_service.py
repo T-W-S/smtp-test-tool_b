@@ -327,7 +327,8 @@ class TestDefaultTemplates:
 
     def test_default_templates_created(self, app):
         with app.app_context():
-            # create_app already calls init_default_templates
+            assert config_service.get_templates() == {}
+            config_service.init_default_templates()
             templates = config_service.get_templates()
             assert len(templates) >= 4
             assert "Plain Text Example" in templates
@@ -335,6 +336,7 @@ class TestDefaultTemplates:
 
     def test_init_default_templates_idempotent(self, app):
         with app.app_context():
+            config_service.init_default_templates()
             before = len(config_service.get_templates())
             config_service.init_default_templates()
             after = len(config_service.get_templates())

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "smtp-test-tool"
-version = "2.0.0"
+version = "2.1.0"
 description = "A web-based SMTP testing tool with GUI and CLI interfaces"
 readme = "README.md"
 license = {text = "MIT"}
@@ -15,6 +15,11 @@ dependencies = [
     "sqlalchemy>=2.0,<3",
     "gunicorn>=22.0,<24",
     "reportlab>=4.0,<5",
+    "cryptography>=50.0.0,<51",
+    "dnspython>=2.7,<3",
+    "pyspf>=2.0.14,<3",
+    "dkimpy>=1.1.8,<2",
+    "tldextract>=5.1,<6",
 ]
 
 [project.optional-dependencies]

@@ -37,6 +37,7 @@ class TestEmailFlow:
         self._setup_profile(app)
 
         mock_smtp = MagicMock()
+        mock_smtp.sendmail.return_value = {}
         mock_smtp_cls.return_value = mock_smtp
         mock_smtp._print_debug = MagicMock()
         mock_smtp.esmtp_features = {"auth": "PLAIN LOGIN"}
@@ -62,7 +63,7 @@ class TestEmailFlow:
         assert response.status_code == 200
         data = response.get_json()
         assert data["success"] is True
-        assert data["message"] == "Email sent"
+        assert data["message"] == "Email accepted by SMTP server (delivery not confirmed)"
 
         # Verify SMTP interactions
         mock_smtp.starttls.assert_called_once()
@@ -95,6 +96,7 @@ class TestEmailFlow:
         self._setup_profile(app)
 
         mock_smtp = MagicMock()
+        mock_smtp.sendmail.return_value = {}
         mock_smtp_cls.return_value = mock_smtp
         mock_smtp._print_debug = MagicMock()
         mock_smtp.esmtp_features = {"auth": "PLAIN"}
@@ -133,6 +135,7 @@ class TestEmailFlow:
         self._setup_profile(app)
 
         mock_smtp = MagicMock()
+        mock_smtp.sendmail.return_value = {}
         mock_smtp_cls.return_value = mock_smtp
         mock_smtp._print_debug = MagicMock()
         mock_smtp.esmtp_features = {"auth": "PLAIN"}

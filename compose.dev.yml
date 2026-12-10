@@ -1,0 +1,12 @@
+# Development override: docker compose -f docker-compose.yml -f compose.dev.yml up -d --build
+services:
+  smtp-tool:
+    container_name: smtp-tool-dev
+    ports: !override
+      - "5001:5000"
+    environment:
+      LOG_LEVEL: INFO
+
+networks:
+  smtp-tool-network:
+    name: smtp-tool-dev-network

@@ -5,27 +5,53 @@ services:
       dockerfile: Dockerfile
     container_name: smtp-tool
     restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
     ports:
       - "5000:5000"
     volumes:
-      - smtp-tool-data:/data
+      - type: bind
+        source: ./data
+        target: /data
+        bind:
+          create_host_path: false
     environment:
       - SMTP_CONFIG_DIR=/data/config
       - SMTP_LOG_DIR=/data/logs
       - PYTHONUNBUFFERED=1
       - LOG_LEVEL=INFO
+      - MAILPIT_SEED_PROFILE=true
+      - MAILPIT_API_ENABLED=true
+      - MAILPIT_UI_PORT=${MAILPIT_UI_PORT:-8025}
+      - MAILPIT_UI_URL=${MAILPIT_UI_URL:-}
     networks:
       - smtp-tool-network
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:5000/health_check"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health_check', timeout=3).close()"]
       interval: 30s
       timeout: 10s
       retries: 3
       start_period: 15s
 
-volumes:
-  smtp-tool-data:
-    name: smtp-tool-data
+  mailpit:
+    image: axllent/mailpit:v1.27
+    restart: unless-stopped
+    user: "10001:10001"
+    environment:
+      MP_DATABASE: /data/mailpit.db
+      MP_MAX_MESSAGES: 500
+    volumes:
+      - type: bind
+        source: ./mailpit-data
+        target: /data
+        bind:
+          create_host_path: false
+    ports:
+      - "${MAILPIT_UI_PORT:-8025}:8025"
+    networks:
+      - smtp-tool-network
 
 networks:
   smtp-tool-network:
