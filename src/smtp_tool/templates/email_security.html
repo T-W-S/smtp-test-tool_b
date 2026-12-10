@@ -258,16 +258,40 @@ function renderAuthResult(output, result, endpoint) {
         const summary = document.createElement('summary');
         summary.textContent = 'Reported headers (not independently verified)';
         details.append(summary);
-        for (const [name, values] of Object.entries(headers)) {
-            if (!values.length) continue;
-            const title = document.createElement('h4');
-            title.className = 'h6 mt-3';
-            title.textContent = name;
-            const text = document.createElement('div');
-            text.style.whiteSpace = 'pre-wrap';
-            text.textContent = values.join('\n\n');
-            details.append(title, text);
-        }
+        const note = document.createElement('p');
+        note.className = 'small text-body-secondary mt-3 mb-2';
+        note.textContent = 'Selected parsed headers, grouped by name. Not the original byte-for-byte message source.';
+        const copy = document.createElement('button');
+        copy.type = 'button';
+        copy.className = 'btn btn-outline-secondary btn-sm mb-2';
+        copy.textContent = 'Copy headers';
+        const status = document.createElement('span');
+        status.className = 'small ms-2';
+        status.setAttribute('role', 'status');
+        const viewer = document.createElement('textarea');
+        viewer.className = 'form-control font-monospace small';
+        viewer.rows = 14;
+        viewer.readOnly = true;
+        viewer.setAttribute('aria-label', 'Reported header text');
+        viewer.value = Object.entries(headers).flatMap(([name, values]) =>
+            values.map(value => name + ': ' + value)).join('\n\n');
+        copy.addEventListener('click', async () => {
+            try {
+                if (navigator.clipboard?.writeText) {
+                    await navigator.clipboard.writeText(viewer.value);
+                } else {
+                    viewer.focus();
+                    viewer.select();
+                    if (!document.execCommand('copy')) throw new Error('Copy unavailable');
+                }
+                status.textContent = 'Copied';
+            } catch {
+                viewer.focus();
+                viewer.select();
+                status.textContent = 'Selected — press Ctrl+C or Cmd+C to copy';
+            }
+        });
+        details.append(note, copy, status, viewer);
         output.append(details);
     }
     const details = document.createElement('details');

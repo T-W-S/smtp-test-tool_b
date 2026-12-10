@@ -152,7 +152,10 @@ def test_combined_analysis_reported_headers_are_inert(page):
     expect(panel.locator(".auth-output")).to_contain_text("INDETERMINATE")
     expect(panel.locator(".auth-output")).to_contain_text("SPF not evaluated")
     panel.get_by_text("Reported headers (not independently verified)", exact=True).click()
-    expect(panel.locator(".auth-output")).to_contain_text("<img src=x onerror=alert(1)>")
+    viewer = panel.get_by_role("textbox", name="Reported header text")
+    expect(viewer).to_have_value("Authentication-Results: spf=pass <img src=x onerror=alert(1)>")
+    expect(viewer).to_have_attribute("readonly", "")
+    expect(panel.get_by_role("button", name="Copy headers")).to_be_visible()
     expect(panel.locator(".auth-output img")).to_have_count(0)
 
 
