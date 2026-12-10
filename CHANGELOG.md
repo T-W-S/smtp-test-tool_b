@@ -13,3 +13,9 @@
 - Added raw header paste, reported authentication summaries, routing candidates, contextual help and copyable header viewer.
 
 Do175 user acceptance completed. Production deployment pending.
+
+## Compatibility notes for v2.1.0
+- Fresh data required; legacy plaintext credential migration is not supported.
+- Mailpit is included in the standard stack; its UI defaults to port 8025.
+- Legacy template routes are retired; existing legacy storage is not automatically deleted.
+- SMTP acceptance and independent authentication checks are distinct from delivery and receiver-reported verdicts.

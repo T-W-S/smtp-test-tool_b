@@ -15,3 +15,15 @@
 | POST | /api/email-security/analyze | Multipart message and optional SMTP identity |
 
 Diagnostic EML limit: 2 MiB. Inspect response success and verdict separately. This is a core endpoint reference, not an exhaustive schema contract.
+
+## Examples
+```bash
+curl -fsS http://localhost:5000/health_check
+curl -fsS http://localhost:5000/api/mailpit/status
+curl -G http://localhost:5000/api/email-security/dns --data-urlencode type=dkim --data-urlencode domain=example.com --data-urlencode selector=test
+curl -X POST http://localhost:5000/api/email-security/spf -H 'Content-Type: application/json' -d '{"ip":"192.0.2.10","sender":"bounce@example.com","helo":"mail.example.com"}'
+curl -F message=@sample.eml http://localhost:5000/api/email-security/dkim
+curl -F message=@sample.eml http://localhost:5000/api/email-security/headers
+curl -F message=@sample.eml http://localhost:5000/api/email-security/analyze
+```
+Use port 5001 on Do175. DNS types are spf, dkim and dmarc; DKIM requires a selector. Alignment inputs include from_domain, spf_domain, dkim_domain, spf_pass, dkim_pass, aspf and adkim. Pass flags must be JSON booleans. A successful API operation does not necessarily mean authentication passed. No application authentication is provided; restrict API access to trusted networks.
