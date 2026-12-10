@@ -1,7 +1,7 @@
 name: Baseline tests
 on:
   push:
-    branches: ['refactor/v2.1']
+    branches: [main, 'refactor/v2.1']
   pull_request:
     branches: [main]
   workflow_dispatch:
