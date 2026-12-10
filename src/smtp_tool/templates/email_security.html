@@ -11,7 +11,7 @@
   </div>
 </form>
 <div id="security-results" class="row g-3" aria-live="polite"></div>
-<div class="mt-4"><section class="card p-3 mb-3"><h2 class="h5">SPF evaluation</h2><p class="text-body-secondary">Evaluate current DNS using the original SMTP identities. Leave sender empty for a null reverse path.</p><form class="auth-form" data-endpoint="spf" data-mode="json"><div class="row g-3"><div class="col-md-4"><label class="form-label">Sending IP<input class="form-control" name="ip" required placeholder="192.0.2.1"></label></div><div class="col-md-4"><label class="form-label">Envelope sender<input class="form-control" name="sender" placeholder="sender@example.com"></label></div><div class="col-md-4"><label class="form-label">HELO identity<input class="form-control" name="helo" required placeholder="mail.example.com"></label></div></div><div class="d-flex gap-2 mt-3"><button class="btn btn-primary" type="submit">Run check</button><button class="btn btn-outline-secondary export-result" type="button" disabled>Export JSON</button></div></form><div class="auth-output mt-3 text-body" style="overflow-wrap:anywhere" aria-live="polite"></div></section><section class="card p-3 mb-3"><h2 class="h5">DKIM signature verification</h2><p class="text-body-secondary">Verify signatures using original message bytes and current DNS keys.</p><form class="auth-form" data-endpoint="dkim" data-mode="file"><label class="form-label w-100">Original EML file<input class="form-control" type="file" name="message" accept=".eml,message/rfc822,.txt" required></label><div class="d-flex gap-2 mt-3"><button class="btn btn-primary" type="submit">Run check</button><button class="btn btn-outline-secondary export-result" type="button" disabled>Export JSON</button></div></form><div class="auth-output mt-3 text-body" style="overflow-wrap:anywhere" aria-live="polite"></div></section><section class="card p-3 mb-3"><h2 class="h5">DMARC alignment simulation</h2><p class="text-body-secondary">Use supplied authentication results; this is not independent verification.</p><form class="auth-form" data-endpoint="alignment" data-mode="json"><label class="form-label mt-2">DMARC standard<select class="form-select" name="standard"><option value="9989">RFC 9989 (modern)</option><option value="7489">RFC 7489 (legacy)</option></select></label><div class="row g-3"><div class="col-md-4"><label class="form-label">From domain<input class="form-control" name="from_domain" required></label></div><div class="col-md-4"><label class="form-label">SPF domain<input class="form-control" name="spf_domain" ></label></div><div class="col-md-4"><label class="form-label">DKIM domain<input class="form-control" name="dkim_domain" ></label></div><div class="col-md-6"><label class="form-label">SPF alignment<select class="form-select" name="aspf"><option value="r">Relaxed</option><option value="s">Strict</option></select></label><div class="form-check"><label class="form-check-label"><input class="form-check-input" type="checkbox" name="spf_pass"> SPF authenticated</label></div></div><div class="col-md-6"><label class="form-label">DKIM alignment<select class="form-select" name="adkim"><option value="r">Relaxed</option><option value="s">Strict</option></select></label><div class="form-check"><label class="form-check-label"><input class="form-check-input" type="checkbox" name="dkim_pass"> DKIM authenticated</label></div></div></div><div class="d-flex gap-2 mt-3"><button class="btn btn-primary" type="submit">Run check</button><button class="btn btn-outline-secondary export-result" type="button" disabled>Export JSON</button></div></form><div class="auth-output mt-3 text-body" style="overflow-wrap:anywhere" aria-live="polite"></div></section><section class="card p-3 mb-3"><h2 class="h5">Received header analysis</h2><p class="text-body-secondary">Reported headers are untrusted and are not independently verified.</p><form class="auth-form" data-endpoint="headers" data-mode="file"><label class="form-label w-100">Original EML file<input class="form-control" type="file" name="message" accept=".eml,message/rfc822,.txt" required></label><div class="d-flex gap-2 mt-3"><button class="btn btn-primary" type="submit">Run check</button><button class="btn btn-outline-secondary export-result" type="button" disabled>Export JSON</button></div></form><div class="auth-output mt-3 text-body" style="overflow-wrap:anywhere" aria-live="polite"></div></section><section class="card p-3 mb-3"><h2 class="h5">Combined EML analysis</h2><p class="text-body-secondary">Compare current DNS and verified signatures with reported headers. Supply the original SMTP identities for independent SPF; otherwise SPF is not evaluated.</p><form class="auth-form" data-endpoint="analyze" data-mode="file"><label class="form-label mt-2">DMARC standard<select class="form-select" name="standard"><option value="9989">RFC 9989 (modern)</option><option value="7489">RFC 7489 (legacy)</option></select></label><label class="form-label w-100">Original EML file<input class="form-control" type="file" name="message" accept=".eml,message/rfc822,.txt" required></label><div class="row g-3"><div class="col-md-4"><label class="form-label">Sending IP<input class="form-control" name="ip" placeholder="192.0.2.1"></label></div><div class="col-md-4"><label class="form-label">Envelope sender<input class="form-control" name="sender" placeholder="sender@example.com"></label></div><div class="col-md-4"><label class="form-label">HELO identity<input class="form-control" name="helo" placeholder="mail.example.com"></label></div></div><div class="d-flex gap-2 mt-3"><button class="btn btn-primary" type="submit">Run check</button><button class="btn btn-outline-secondary export-result" type="button" disabled>Export JSON</button></div></form><div class="auth-output mt-3 text-body" style="overflow-wrap:anywhere" aria-live="polite"></div></section></div>
+<div class="mt-4"><section class="card p-3 mb-3"><h2 class="h5">SPF evaluation</h2><p class="text-body-secondary">Evaluate current DNS using the original SMTP identities. Leave sender empty for a null reverse path.</p><form class="auth-form" data-endpoint="spf" data-mode="json"><div class="row g-3"><div class="col-md-4"><label class="form-label">Sending IP<input class="form-control" name="ip" required placeholder="192.0.2.1"></label></div><div class="col-md-4"><label class="form-label">Envelope sender<input class="form-control" name="sender" placeholder="sender@example.com"></label></div><div class="col-md-4"><label class="form-label">HELO identity<input class="form-control" name="helo" required placeholder="mail.example.com"></label></div></div><div class="d-flex gap-2 mt-3"><button class="btn btn-primary" type="submit">Run check</button><button class="btn btn-outline-secondary export-result" type="button" disabled>Export JSON</button></div></form><div class="auth-output mt-3 text-body" style="overflow-wrap:anywhere" aria-live="polite"></div></section><section class="card p-3 mb-3"><h2 class="h5">DKIM signature verification</h2><p class="text-body-secondary">Verify signatures using original message bytes and current DNS keys.</p><details class="border rounded p-2 mb-3"><summary>ⓘ Why is the original email required?</summary><p class="mt-2 mb-1">DKIM verifies selected signed headers and a cryptographic hash of the message body. Without the original body, the body hash cannot be checked. Copying or editing the message can also change signed content. Upload the original unmodified EML for full verification; use Received header analysis for pasted headers and reported DKIM results.</p><a href="https://www.rfc-editor.org/rfc/rfc6376.html" target="_blank" rel="noopener noreferrer">DKIM technical reference</a></details><form class="auth-form" data-endpoint="dkim" data-mode="file"><label class="form-label w-100">Original EML file<input class="form-control" type="file" name="message" accept=".eml,message/rfc822,.txt" required></label><div class="d-flex gap-2 mt-3"><button class="btn btn-primary" type="submit">Run check</button><button class="btn btn-outline-secondary export-result" type="button" disabled>Export JSON</button></div></form><div class="auth-output mt-3 text-body" style="overflow-wrap:anywhere" aria-live="polite"></div></section><section class="card p-3 mb-3"><h2 class="h5">DMARC alignment simulation</h2><p class="text-body-secondary">Use supplied authentication results; this is not independent verification.</p><form class="auth-form" data-endpoint="alignment" data-mode="json"><label class="form-label mt-2">DMARC standard<select class="form-select" name="standard"><option value="9989">RFC 9989 (modern)</option><option value="7489">RFC 7489 (legacy)</option></select></label><div class="row g-3"><div class="col-md-4"><label class="form-label">From domain<input class="form-control" name="from_domain" required></label></div><div class="col-md-4"><label class="form-label">SPF domain<input class="form-control" name="spf_domain" ></label></div><div class="col-md-4"><label class="form-label">DKIM domain<input class="form-control" name="dkim_domain" ></label></div><div class="col-md-6"><label class="form-label">SPF alignment<select class="form-select" name="aspf"><option value="r">Relaxed</option><option value="s">Strict</option></select></label><div class="form-check"><label class="form-check-label"><input class="form-check-input" type="checkbox" name="spf_pass"> SPF authenticated</label></div></div><div class="col-md-6"><label class="form-label">DKIM alignment<select class="form-select" name="adkim"><option value="r">Relaxed</option><option value="s">Strict</option></select></label><div class="form-check"><label class="form-check-label"><input class="form-check-input" type="checkbox" name="dkim_pass"> DKIM authenticated</label></div></div></div><div class="d-flex gap-2 mt-3"><button class="btn btn-primary" type="submit">Run check</button><button class="btn btn-outline-secondary export-result" type="button" disabled>Export JSON</button></div></form><div class="auth-output mt-3 text-body" style="overflow-wrap:anywhere" aria-live="polite"></div></section><section class="card p-3 mb-3"><h2 class="h5">Received header analysis</h2><p class="text-body-secondary">Reported headers are untrusted and are not independently verified.</p><form class="auth-form" data-endpoint="headers" data-mode="file"><label class="form-label">Input method<select class="form-select" name="input_mode"><option value="upload">Upload EML</option><option value="paste">Paste raw headers</option></select></label><label class="form-label w-100 header-upload">Original EML file<input class="form-control" type="file" name="message" accept=".eml,message/rfc822,.txt" required></label><label class="form-label w-100 header-paste" hidden>Raw headers<textarea class="form-control font-monospace" name="raw_headers" rows="8" disabled placeholder="Authentication-Results: mx.example.com; spf=pass&#10;From: sender@example.com&#10;Return-Path: &lt;sender@example.com&gt;"></textarea></label><details class="small mb-2"><summary>ⓘ Where do I find headers?</summary>Open the original message source or internet headers in your email client (for example Gmail Show original, Thunderbird View Source, Outlook message details, or GMX header/source view). Copy the complete header block, including folded continuation lines.</details><div class="d-flex gap-2 mt-3"><button class="btn btn-primary" type="submit">Run check</button><button class="btn btn-outline-secondary export-result" type="button" disabled>Export JSON</button></div></form><div class="auth-output mt-3 text-body" style="overflow-wrap:anywhere" aria-live="polite"></div></section><section class="card p-3 mb-3"><h2 class="h5">Combined EML analysis</h2><p class="text-body-secondary">Compare current DNS and verified signatures with reported headers. Supply the original SMTP identities for independent SPF; otherwise SPF is not evaluated.</p><form class="auth-form" data-endpoint="analyze" data-mode="file"><label class="form-label mt-2">DMARC standard<select class="form-select" name="standard"><option value="9989">RFC 9989 (modern)</option><option value="7489">RFC 7489 (legacy)</option></select></label><label class="form-label w-100">Original EML file<input class="form-control" type="file" name="message" accept=".eml,message/rfc822,.txt" required></label><div class="row g-3"><div class="col-md-4"><label class="form-label">Sending IP<input class="form-control" name="ip" placeholder="192.0.2.1"></label></div><div class="col-md-4"><label class="form-label">Envelope sender<input class="form-control" name="sender" placeholder="sender@example.com"></label></div><div class="col-md-4"><label class="form-label">HELO identity<input class="form-control" name="helo" placeholder="mail.example.com"></label></div></div><div class="d-flex gap-2 mt-3"><button class="btn btn-primary" type="submit">Run check</button><button class="btn btn-outline-secondary export-result" type="button" disabled>Export JSON</button></div></form><div class="auth-output mt-3 text-body" style="overflow-wrap:anywhere" aria-live="polite"></div></section></div>
 {% endblock %}
 {% block extra_js %}
 <script>
@@ -154,7 +154,7 @@ function renderAuthResult(output, result, endpoint) {
         section('Check failed', result);
         return;
     }
-    section('Summary', result);
+    if (result.status || result.verdict || Object.entries(result).some(([k,v]) => !['success','source'].includes(k) && v !== null && typeof v !== 'object')) section('Summary', result);
     if (result.policy) section('Published DMARC policy', result.policy);
     if (result.spf) section('Independent SPF evaluation', result.spf);
     if (result.spf === null) section('SPF not evaluated', {status: 'not evaluated', explanation: 'Original SMTP identity required'});
@@ -165,6 +165,19 @@ function renderAuthResult(output, result, endpoint) {
     for (const signature of signatures.signatures || []) section('DKIM signature', signature);
     const headers = result.headers || result.reported?.headers;
     if (headers) {
+        for (const value of headers['Authentication-Results'] || []) {
+            const fields = { 'Reporting server': value.split(';')[0].trim() };
+            for (const match of value.matchAll(/(?:^|;)\s*(spf|dkim|dmarc|iprev)\s*=\s*([a-z]+)/gi)) {
+                const key = match[1].toUpperCase();
+                fields[key] = fields[key] ? fields[key] + ', ' + match[2].toUpperCase() : match[2].toUpperCase();
+            }
+            section('Reported authentication (unverified)', fields);
+        }
+        section('Reported message identities', {
+            'From': (headers.From || []).join(', '),
+            'Return-Path': (headers['Return-Path'] || []).join(', ')
+        });
+        for (const value of headers.Received || []) section('Reported routing hop', {Received: value});
         const details = document.createElement('details');
         details.className = 'border rounded p-3 mb-2';
         const summary = document.createElement('summary');
@@ -194,11 +207,48 @@ function renderAuthResult(output, result, endpoint) {
     details.append(summary, pre);
     output.append(details);
 }
+const fieldHelp = {
+    ip: 'Original sending SMTP IP, e.g. 192.0.2.10. Check the Received header.',
+    sender: 'Envelope MAIL FROM, e.g. sender@example.com; often Return-Path. Empty for null reverse path.',
+    helo: 'Sending server HELO/EHLO identity, e.g. mail.example.com.',
+    from_domain: 'Visible From address domain, e.g. example.com.',
+    spf_domain: 'Authenticated envelope sender domain, e.g. bounce.example.com.',
+    dkim_domain: 'Signing domain from the DKIM d= tag, e.g. example.com.',
+    aspf: 'Relaxed permits matching organizational domains; strict requires exact domain match.',
+    adkim: 'Relaxed permits matching organizational domains; strict requires exact domain match.',
+    spf_pass: 'Select only if SPF authentication passed for the supplied identity.',
+    dkim_pass: 'Select only if DKIM authentication passed for the supplied signing domain.',
+    standard: 'Choose modern RFC 9989 or legacy RFC 7489 policy and alignment rules.'
+};
+for (const input of document.querySelectorAll('.auth-form [name], #security-domain, #security-selector')) {
+    const help = fieldHelp[input.name] || ({'security-domain':'Domain to query, e.g. example.com.','security-selector':'DKIM s= tag, e.g. mail or selector1.'}[input.id]);
+    if (!help) continue;
+    const label = input.closest('label') || document.querySelector('label[for="' + input.id + '"]');
+    if (!label) continue;
+    const details = document.createElement('details');
+    details.className = 'small text-body-secondary mb-2';
+    const summary = document.createElement('summary');
+    summary.textContent = 'ⓘ Field help';
+    const explanation = document.createElement('div');
+    explanation.textContent = help;
+    details.append(summary, explanation);
+    label.after(details);
+}
 document.querySelectorAll('.auth-form').forEach(form => {
     const output = form.parentElement.querySelector('.auth-output');
     const run = form.querySelector('[type=submit]');
     const exportButton = form.querySelector('.export-result');
     let result = null;
+    const mode = form.elements.namedItem('input_mode');
+    if (mode) mode.addEventListener('change', () => {
+        const paste = mode.value === 'paste';
+        form.querySelector('.header-upload').hidden = paste;
+        form.querySelector('.header-paste').hidden = !paste;
+        form.elements.message.disabled = paste;
+        form.elements.message.required = !paste;
+        form.elements.raw_headers.disabled = !paste;
+        form.elements.raw_headers.required = paste;
+    });
     form.addEventListener('submit', async event => {
         event.preventDefault();
         result = null;
@@ -207,6 +257,10 @@ document.querySelectorAll('.auth-form').forEach(form => {
         output.textContent = 'Checking…';
         try {
             const fields = new FormData(form);
+            if (mode?.value === 'paste') {
+                fields.set('message', new Blob([fields.get('raw_headers')], {type:'text/plain'}), 'headers.txt');
+                fields.delete('raw_headers');
+            }
             const file = fields.get('message');
             if (file instanceof File && file.size > 2 * 1024 * 1024) throw new Error('Message exceeds 2 MiB');
             const options = {method: 'POST', body: fields};
