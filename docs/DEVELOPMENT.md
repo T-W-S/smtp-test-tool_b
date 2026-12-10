@@ -1,8 +1,6 @@
 # Development
 
-> Development draft.
-
-Use the refactor/v2.1 branch. Keep main and Do172 unchanged until release approval.
+Use a feature branch from main for future changes. The v2.1 refactor branch is retained for history. Do175 is the acceptance environment; Do172 is production.
 
 ## Automated validation
 
@@ -19,6 +17,17 @@ export SMTP_LOG_DIR="$(mktemp -d)"
 python -m pytest --ignore=tests/e2e -ra
 ```
 
-Browser tests are not yet part of the CI gate. Use Mailpit on Do175 for manual SMTP integration checks; do not send test messages to external recipients by default.
+Chromium browser tests are part of CI, alongside Mailpit integration, dependency audit, secret scanning, container scanning and release archive integrity. Use Mailpit on Do175 for manual SMTP integration checks; do not send test messages to external recipients by default.
 
 See [Installation](INSTALL.md) and [Configuration](CONFIGURATION.md).
+
+## Browser tests
+
+```bash
+python -m playwright install chromium
+python -m pytest tests/browser -ra
+```
+
+## Integrity and review
+
+Regenerate SHA256SUMS when covered files change and verify with `python3 tools/checksums.py --check`. Review the diff, run tests, commit to a feature branch and open a pull request. Deploy to Do175 before promoting to main. Never include runtime databases, credential keys or personal message samples in Git.

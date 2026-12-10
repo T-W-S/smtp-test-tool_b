@@ -1,10 +1,10 @@
 # Installation
 
-> Development draft for v2.1. Production deployment is not yet approved.
+Version 2.1.0. Use a fresh data directory for this release; legacy databases are not migrated.
 
 ## Development host (Do175)
 
-Requires Docker Engine, Docker Compose 2.24.4 or later (for the override tag), Git and access to the private repository.
+Requires Docker Engine, Docker Compose 2.24.4 or later (for the override tag), Git and repository access.
 
 ```bash
 cd /home/capo/docker
@@ -31,7 +31,7 @@ Mailpit stores its database at ./mailpit-data/mailpit.db, mounted in the contain
 
 ## Persistent storage
 
-The application runs as UID/GID 10001 and uses ./data as a bind mount. Start with a fresh directory; do not copy the old plaintext credential database. Existing production data is untouched.
+The application runs as UID/GID 10001 and uses ./data as a bind mount. Start with a fresh directory; do not copy the old plaintext credential database. Preserve existing production data separately for rollback.
 
 ## Stop development services
 
@@ -40,3 +40,27 @@ docker compose -f docker-compose.yml -f compose.dev.yml down
 ```
 
 The bind-mounted data remains on disk.
+
+## Production installation (Do172)
+
+Use a separate checkout until the previous installation is stopped and backed up. Verify the intended release tag exists before proceeding.
+
+```bash
+git clone https://github.com/T-W-S/smtp-test-tool_b.git smtp-test-tool-v2.1
+cd smtp-test-tool-v2.1
+git checkout v2.1.0
+sha256sum -c SHA256SUMS
+sudo install -d -m 700 -o 10001 -g 10001 data data/config data/logs mailpit-data
+docker compose config
+```
+
+Check that ports 5000 and 8025 are free and that the previous stack is stopped without deleting its volumes. Then:
+
+```bash
+docker compose up -d --build
+docker compose ps
+curl -fsS http://localhost:5000/health_check
+curl -fsS http://localhost:5000/api/mailpit/status
+```
+
+Open http://do172:5000 and send a synthetic message using Mailpit. See [upgrade and rollback](UPGRADING.md).

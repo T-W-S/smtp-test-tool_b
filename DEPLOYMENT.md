@@ -1,32 +1,18 @@
-# SMTP Tool Docker Deployment
+# Deployment
 
-## Quick Setup
+| Environment | Host | Application port | Compose files |
+|---|---|---|---|
+| Development | Do175 | 5001 | docker-compose.yml + compose.dev.yml |
+| Production | Do172 | 5000 | docker-compose.yml |
 
-1. Extract the archive:
-   ```bash
-   tar -xzvf smtp-tool.tar.gz
-   mkdir -p smtp-tool
-   mv * smtp-tool/
-   cd smtp-tool
-   ```
+Mailpit UI defaults to 8025 on each host; SMTP is internal at mailpit:1025. Both deployments require restricted LAN access because no application login is provided.
 
-2. Build and run with Docker Compose:
-   ```bash
-   docker-compose up -d
-   ```
+## Release gates
 
-3. Access the application at http://your-server-ip:5000
+1. Verify CI and development acceptance.
+2. Verify the release tag and checksums.
+3. Preserve the old production checkout, image and data.
+4. Deploy fresh bind mounts using [INSTALL](docs/INSTALL.md).
+5. Complete [release validation](docs/RELEASE_VALIDATION.md) and record production results.
 
-## Configuration
-
-The application stores all settings, profiles, and logs in a Docker volume named `smtp-tool-data` for persistence.
-
-## Updating
-
-To update the application:
-1. Extract the new version
-2. Run `docker-compose down`
-3. Run `docker-compose up -d --build`
-
-Your saved data will be preserved in the volume.
-
+See [UPGRADING](docs/UPGRADING.md) for rollback. Do not use `docker compose down -v` on the legacy stack.

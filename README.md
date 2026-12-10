@@ -1,8 +1,16 @@
 # SMTP Testing Tool
 
-v2.1 development branch — personal, local SMTP testing dashboard.
+**Version 2.1.0 — release preparation.** A self-hosted SMTP testing dashboard for trusted local networks.
+
+[![CI](https://github.com/T-W-S/smtp-test-tool_b/actions/workflows/baseline.yml/badge.svg)](https://github.com/T-W-S/smtp-test-tool_b/actions)
+
+## What's new
+
+Version 2.1.0 introduces a redesigned dashboard, integrated Mailpit inbox, independent email authentication diagnostics, encrypted profile credentials, sanitised SMTP transcripts and automated integrity/security checks. Legacy templates and active-content Office generators are retired.
 
 ## Quick start
+
+Clone the repository and enter its directory. For production, select the published release tag once available.
 
 ```bash
 sudo install -d -m 700 -o 10001 -g 10001 data data/config data/logs mailpit-data
@@ -21,6 +29,13 @@ Open http://localhost:5001 and Mailpit at http://localhost:8025. The default Com
 - Collapsible sidebar and light/dark/system appearance.
 
 SMTP acceptance does not prove final delivery. SPF presets do not guarantee a particular receiver verdict. Authentication diagnostics use current DNS and supplied identities; reported headers are untrusted.
+
+## Typical workflow
+
+1. Select the seeded Mailpit profile and test the connection.
+2. Choose Plain Text, supply a synthetic recipient and review the generated message.
+3. Send and inspect the acceptance result, then open Test Inbox to inspect the received message.
+4. Review Logs for the SMTP conversation. Use Email Security for independent DNS and authentication checks.
 
 ## Documentation
 
