@@ -245,3 +245,35 @@ def test_spf_preset_submission_and_reset(page):
     page.locator('[data-test="plain"]').click()
     expect(page.locator("#subject")).to_have_value("Plain Text Test")
     assert page.locator("#emailForm").get_attribute("data-custom-headers") is None
+
+
+def test_pasted_headers_real_endpoint(page):
+    page.goto(URL + "/email-security")
+    form = page.locator('form[data-endpoint="headers"]')
+    form.locator('[name="input_mode"]').select_option("paste")
+    expect(form.locator('[name="message"]')).to_be_disabled()
+    form.locator('[name="raw_headers"]').fill(
+        "Authentication-Results: mx.example.com; spf=pass; dkim=pass; dmarc=fail\n"
+        "From: sender@example.com\nReturn-Path: <bounce@example.com>\n"
+        "Received: from mail.example.com ([192.0.2.10]) by mx.example.com; Thu, 10 Dec 2026 00:00:00 +0000\n"
+    )
+    form.locator('[type="submit"]').click()
+    output = form.locator("..").locator(".auth-output")
+    expect(output).to_contain_text("Reported authentication (unverified)")
+    expect(output).to_contain_text("PASS")
+    expect(output).to_contain_text("FAIL")
+    expect(output).to_contain_text("192.0.2.10")
+    expect(output).to_contain_text("bounce@example.com")
+    expect(form.locator(".export-result")).to_be_enabled()
+    form.locator('[name="input_mode"]').select_option("upload")
+    expect(form.locator('[name="message"]')).to_be_enabled()
+    expect(form.locator('[name="raw_headers"]')).to_be_disabled()
+
+
+def test_dkim_original_message_help(page):
+    page.goto(URL + "/email-security")
+    panel = page.locator('form[data-endpoint="dkim"]').locator("..")
+    panel.get_by_text("ⓘ Why is the original email required?", exact=True).click()
+    expect(panel).to_contain_text("body hash cannot be checked")
+    expect(panel.locator('[name="message"]')).to_be_visible()
+    expect(panel.locator('[name="raw_headers"]')).to_have_count(0)
