@@ -8,6 +8,10 @@
 
 Version 2.1.0 introduces a redesigned dashboard, integrated Mailpit inbox, independent email authentication diagnostics, encrypted profile credentials, sanitised SMTP transcripts and automated integrity/security checks. Legacy templates and active-content Office generators are retired.
 
+## Application preview
+
+![SMTP Testing Tool v2.1.0 dashboard](screenshots/dashboard.png)
+
 ## Quick start
 
 Clone the repository and enter its directory. For production, select the published release tag once available.
