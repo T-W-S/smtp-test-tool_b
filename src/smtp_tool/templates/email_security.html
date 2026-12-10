@@ -53,7 +53,26 @@ document.getElementById('security-form').addEventListener('submit', async (event
                     if (data[key] != null) details.push(key.replaceAll('_',' ') + ': ' + data[key]);
                 }
                 for (const record of data.records || []) details.push(record);
-                output.textContent = details.join('\n\n');
+                output.replaceChildren();
+                const badge = document.createElement('span');
+                badge.className = 'badge mb-2 text-bg-' + (data.status === 'found' ? 'success' : ['missing','revoked','invalid_policy','dns_error'].includes(data.status) ? 'warning' : 'secondary');
+                badge.textContent = String(data.status || 'Unknown').toUpperCase();
+                output.append(badge);
+                for (const line of details.slice(1, details.length - (data.records || []).length)) {
+                    const item = document.createElement('div');
+                    item.className = 'small mb-1';
+                    item.textContent = line;
+                    output.append(item);
+                }
+                if ((data.records || []).length) {
+                    const raw = document.createElement('details');
+                    const summary = document.createElement('summary');
+                    summary.textContent = 'DNS records';
+                    const body = document.createElement('div');
+                    body.textContent = data.records.join('\n\n');
+                    raw.append(summary, body);
+                    output.append(raw);
+                }
                 appendDiagnosticHelp(card, type, data.status);
             } catch {
                 output.textContent = 'Lookup unavailable.';
@@ -145,6 +164,15 @@ function renderAuthResult(output, result, endpoint) {
             const dd = document.createElement('dd');
             dd.className = 'col-sm-8';
             dd.textContent = typeof value === 'boolean' ? (value ? 'Yes' : 'No') : String(value);
+            if (title === 'Reported authentication (unverified)' && ['SPF','DKIM','DMARC','IPREV'].includes(key)) {
+                dd.replaceChildren();
+                for (const verdict of String(value).split(', ')) {
+                    const badge = document.createElement('span');
+                    badge.className = 'badge me-1 text-bg-' + (verdict === 'PASS' ? 'success' : verdict === 'FAIL' ? 'danger' : 'warning');
+                    badge.textContent = verdict;
+                    dd.append(badge);
+                }
+            }
             dl.append(dt, dd);
         }
         card.append(dl);
@@ -177,7 +205,54 @@ function renderAuthResult(output, result, endpoint) {
             'From': (headers.From || []).join(', '),
             'Return-Path': (headers['Return-Path'] || []).join(', ')
         });
-        for (const value of headers.Received || []) section('Reported routing hop', {Received: value});
+        for (const [index, value] of (headers.Received || []).entries()) {
+            const from = value.match(/^from\s+([^\s(;]+)/i);
+            const by = value.match(/\bby\s+([^\s(;]+)/i);
+            const transport = value.match(/\bwith\s+([^\s(;]+)/i);
+            const ip = value.match(/\[([0-9a-f:.]+)\]/i);
+            section('Reported routing hop ' + (index + 1), {
+                'Sending host': from?.[1] || 'Unknown',
+                'IP candidate': ip?.[1] || 'Unknown',
+                'Receiving host': by?.[1] || 'Unknown',
+                'Transport': transport?.[1] || 'Unknown',
+                'Timestamp': value.includes(';') ? value.slice(value.lastIndexOf(';') + 1).trim() : 'Unknown'
+            });
+        }
+        const fromDomain = (headers.From || [])[0]?.match(/@([a-z0-9.-]+)(?:>|\s|$)/i)?.[1];
+        const sender = (headers['Return-Path'] || [])[0]?.match(/<([^<>]*)>/)?.[1];
+        const signature = (headers['DKIM-Signature'] || [])[0] || '';
+        const signingDomain = signature.match(/(?:^|;)\s*d\s*=\s*([a-z0-9.-]+)/i)?.[1];
+        const selector = signature.match(/(?:^|;)\s*s\s*=\s*([a-z0-9._-]+)/i)?.[1];
+        const hop = (headers.Received || [])[0] || '';
+        const ip = hop.match(/\[([0-9a-f:.]+)\]/i)?.[1];
+        const helo = hop.match(/^from\s+([^\s(;]+)/i)?.[1];
+        section('Extracted identity candidates (unverified)', {
+            'From domain': fromDomain || 'Unknown', 'Envelope sender': sender ?? 'Unknown',
+            'DKIM domain': signingDomain || 'Unknown', 'DKIM selector': selector || 'Unknown',
+            'First hop IP candidate': ip || 'Unknown', 'First hop host candidate': helo || 'Unknown'
+        });
+        const use = document.createElement('button');
+        use.type = 'button';
+        use.className = 'btn btn-outline-secondary mb-3';
+        use.textContent = 'Use extracted values';
+        use.addEventListener('click', () => {
+            if (!window.confirm('These are unverified header candidates. The first Received hop may be a relay, not the original sender. Confirm that you want to copy these values for review. Authentication pass flags will not be set.')) return;
+            const fill = (endpoint, name, value) => {
+                const field = document.querySelector('form[data-endpoint="' + endpoint + '"] [name="' + name + '"]');
+                if (field && value !== undefined) field.value = value;
+            };
+            for (const endpoint of ['spf','analyze']) {
+                fill(endpoint,'ip',ip); fill(endpoint,'sender',sender); fill(endpoint,'helo',helo);
+            }
+            fill('alignment','from_domain',fromDomain);
+            fill('alignment','spf_domain',sender?.split('@').pop());
+            fill('alignment','dkim_domain',signingDomain);
+            for (const name of ['spf_pass','dkim_pass']) document.querySelector('form[data-endpoint="alignment"] [name="' + name + '"]').checked = false;
+            if (signingDomain) document.getElementById('security-domain').value = signingDomain;
+            if (selector) document.getElementById('security-selector').value = selector;
+            use.textContent = 'Values copied — review before running checks';
+        });
+        output.append(use);
         const details = document.createElement('details');
         details.className = 'border rounded p-3 mb-2';
         const summary = document.createElement('summary');

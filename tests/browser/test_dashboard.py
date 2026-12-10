@@ -46,6 +46,7 @@ def test_security_results(page):
     page.locator("#security-selector").fill("mail")
     page.locator("#security-form button").click()
     expect(page.locator("#security-results section")).to_have_count(3)
+    page.locator("#security-results section").first.locator("summary").click()
     expect(page.locator("#security-results section").first).to_contain_text("test DNS record")
 
 
@@ -265,6 +266,13 @@ def test_pasted_headers_real_endpoint(page):
     expect(output).to_contain_text("192.0.2.10")
     expect(output).to_contain_text("bounce@example.com")
     expect(form.locator(".export-result")).to_be_enabled()
+    expect(output.locator(".badge.text-bg-success")).to_have_count(2)
+    expect(output.locator(".badge.text-bg-danger")).to_have_count(1)
+    page.once("dialog", lambda dialog: dialog.accept())
+    output.get_by_role("button", name="Use extracted values").click()
+    expect(page.locator('form[data-endpoint="spf"] [name="ip"]')).to_have_value("192.0.2.10")
+    expect(page.locator('form[data-endpoint="spf"] [name="sender"]')).to_have_value("bounce@example.com")
+    expect(page.locator('form[data-endpoint="alignment"] [name="spf_pass"]')).not_to_be_checked()
     form.locator('[name="input_mode"]').select_option("upload")
     expect(form.locator('[name="message"]')).to_be_enabled()
     expect(form.locator('[name="raw_headers"]')).to_be_disabled()
