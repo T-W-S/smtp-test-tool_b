@@ -26,4 +26,4 @@ docker compose logs --tail=100 smtp-tool
 docker compose logs --tail=100 mailpit
 curl -fsS http://localhost:5000/health_check
 ```
-Do175 uses the development override and port 5001. Avoid deleting data to resolve a startup error.
+The development host uses the development override and port 5001. Avoid deleting data to resolve a startup error.

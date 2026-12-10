@@ -16,7 +16,7 @@ curl -fsS http://localhost:5000/health_check
 curl -fsS http://localhost:5000/api/mailpit/status
 ```
 
-For Do175 append `-f docker-compose.yml -f compose.dev.yml` after `docker compose` and use port 5001. Restart only when necessary using `docker compose restart smtp-tool`. Stop with `docker compose stop`; do not delete volumes.
+For the development host append `-f docker-compose.yml -f compose.dev.yml` after `docker compose` and use port 5001. Restart only when necessary using `docker compose restart smtp-tool`. Stop with `docker compose stop`; do not delete volumes.
 
 ## Maintenance checklist
 

@@ -26,4 +26,4 @@ curl -F message=@sample.eml http://localhost:5000/api/email-security/dkim
 curl -F message=@sample.eml http://localhost:5000/api/email-security/headers
 curl -F message=@sample.eml http://localhost:5000/api/email-security/analyze
 ```
-Use port 5001 on Do175. DNS types are spf, dkim and dmarc; DKIM requires a selector. Alignment inputs include from_domain, spf_domain, dkim_domain, spf_pass, dkim_pass, aspf and adkim. Pass flags must be JSON booleans. A successful API operation does not necessarily mean authentication passed. No application authentication is provided; restrict API access to trusted networks.
+Use port 5001 on the development host. DNS types are spf, dkim and dmarc; DKIM requires a selector. Alignment inputs include from_domain, spf_domain, dkim_domain, spf_pass, dkim_pass, aspf and adkim. Pass flags must be JSON booleans. A successful API operation does not necessarily mean authentication passed. No application authentication is provided; restrict API access to trusted networks.

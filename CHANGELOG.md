@@ -12,7 +12,7 @@
 
 - Added raw header paste, reported authentication summaries, routing candidates, contextual help and copyable header viewer.
 
-Do175 user acceptance completed. Production deployment pending.
+The development host user acceptance completed. Production deployment pending.
 
 ## Compatibility notes for v2.1.0
 - Fresh data required; legacy plaintext credential migration is not supported.

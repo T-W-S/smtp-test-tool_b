@@ -2,12 +2,12 @@
 
 Version 2.1.0. Use a fresh data directory for this release; legacy databases are not migrated.
 
-## Development host (Do175)
+## Development host
 
 Requires Docker Engine, Docker Compose 2.24.4 or later (for the override tag), Git and repository access.
 
 ```bash
-cd /home/capo/docker
+cd $HOME/docker
 git clone --branch refactor/v2.1 https://github.com/T-W-S/smtp-test-tool_b.git smtp-test-tool
 cd smtp-test-tool
 sudo install -d -m 700 -o 10001 -g 10001 data data/config data/logs
@@ -19,7 +19,7 @@ docker compose -f docker-compose.yml -f compose.dev.yml ps
 curl --fail http://localhost:5001/health_check
 ```
 
-Use http://do175:5001 for the application and http://do175:8025 for Mailpit. A local Mailpit profile is seeded automatically unless an existing local profile is found. Use only synthetic test messages. Mailpit captures messages locally; no relay is configured.
+Use http://development-host:5001 for the application and http://development-host:8025 for Mailpit. A local Mailpit profile is seeded automatically unless an existing local profile is found. Use only synthetic test messages. Mailpit captures messages locally; no relay is configured.
 
 The development web interfaces are intended for a trusted, restricted LAN only. Application authentication is not yet implemented. Do not expose these ports to the Internet.
 
@@ -41,7 +41,7 @@ docker compose -f docker-compose.yml -f compose.dev.yml down
 
 The bind-mounted data remains on disk.
 
-## Production installation (Do172)
+## Production installation
 
 Use a separate checkout until the previous installation is stopped and backed up. Verify the intended release tag exists before proceeding.
 
@@ -63,4 +63,4 @@ curl -fsS http://localhost:5000/health_check
 curl -fsS http://localhost:5000/api/mailpit/status
 ```
 
-Open http://do172:5000 and send a synthetic message using Mailpit. See [upgrade and rollback](UPGRADING.md).
+Open http://production-host:5000 and send a synthetic message using Mailpit. See [upgrade and rollback](UPGRADING.md).

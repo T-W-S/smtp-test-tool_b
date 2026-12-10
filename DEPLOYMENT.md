@@ -2,8 +2,8 @@
 
 | Environment | Host | Application port | Compose files |
 |---|---|---|---|
-| Development | Do175 | 5001 | docker-compose.yml + compose.dev.yml |
-| Production | Do172 | 5000 | docker-compose.yml |
+| Development | the development host | 5001 | docker-compose.yml + compose.dev.yml |
+| Production | the production host | 5000 | docker-compose.yml |
 
 Mailpit UI defaults to 8025 on each host; SMTP is internal at mailpit:1025. Both deployments require restricted LAN access because no application login is provided.
 
