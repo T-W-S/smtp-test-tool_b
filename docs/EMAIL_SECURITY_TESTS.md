@@ -5,7 +5,7 @@ The SPF message preset accepts an optional sender query parameter on /get_test_d
 Read-only DNS diagnostics: GET /api/email-security/dns?type=spf&domain=example.com
 Use type=dkim with selector=test, or type=dmarc. The endpoint returns record discovery status and raw TXT records. DMARC includes published policy and alignment modes; DKIM reports key presence or revocation.
 
-These are exact-name DNS lookups, not SPF IP evaluation, DKIM signature verification or DMARC alignment verdicts. Independent checks and DMARC discovery are available in the dashboard as described below. DNS queries have a three-second resolver lifetime.
+DNS record inspection is distinct from SPF IP evaluation, DKIM signature verification and DMARC alignment verdicts. Independent checks and DMARC discovery are available in the dashboard as described below. DNS queries have a three-second resolver lifetime.
 
 ## Header inspection and input help
 
