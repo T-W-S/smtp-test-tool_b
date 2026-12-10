@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "smtp-test-tool"
-version = "2.0.0"
+version = "2.1.0"
 description = "A web-based SMTP testing tool with GUI and CLI interfaces"
 readme = "README.md"
 license = {text = "MIT"}

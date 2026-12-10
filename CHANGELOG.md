@@ -1,6 +1,6 @@
 # Changelog
 
-## v2.1.0 — Unreleased
+## v2.1.0 — 2026-12-10
 
 - Redesigned dashboard, collapsible navigation, themes and notifications.
 - Added Mailpit, local profile, inbox status and persistent storage.
@@ -10,4 +10,6 @@
 - Added source checksums, browser and SMTP integration tests, dependency and container audits.
 - Fixed saved-address draft resets, partial recipient acceptance and runtime settings.
 
-Production release and acceptance testing are pending.
+- Added raw header paste, reported authentication summaries, routing candidates, contextual help and copyable header viewer.
+
+Do175 user acceptance completed. Production deployment pending.

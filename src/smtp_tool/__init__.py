@@ -157,7 +157,7 @@ def create_app(test_config: dict | None = None) -> Flask:
         status = "ok" if db_ok else "degraded"
         payload = {
             "status": status,
-            "version": "2.0.0",
+            "version": "2.1.0",
             "timestamp": datetime.now().isoformat(),
         }
         code = 200 if db_ok else 503
